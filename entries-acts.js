@@ -1,8 +1,8 @@
 // What each press on the Entries page does (the buttons' data-a). act (entries-main.js) sends one op after another and says the answer beside
 // the button; choosing a name, paging and closing a message are the page's own and ask the server nothing.
-import { act, draw, keep, load, setView } from "./entries-main.js?v=c05aa6d49200";
-import { gppNumber } from "./assign-order.js?v=c05aa6d49200";
-import { isCashSpot } from "./spot-name.js?v=c05aa6d49200";
+import { act, draw, keep, load, setView } from "./entries-main.js?v=c5f6897b88ca";
+import { gppNumber } from "./assign-order.js?v=c5f6897b88ca";
+import { isCashSpot } from "./spot-name.js?v=c5f6897b88ca";
 import {
   cashInGpp,
   countsOf,
@@ -17,10 +17,10 @@ import {
   reoptOp,
   selection,
   spread,
-} from "./entries-plan.js?v=c05aa6d49200";
-import { onSite } from "./site-ro.js?v=c05aa6d49200";
-import { ROLL_ACTS, freshRolls, rollAll } from "./entries-reopt-acts.js?v=c05aa6d49200";
-import { ONE_ACTS } from "./entries-one-acts.js?v=c05aa6d49200";
+} from "./entries-plan.js?v=c5f6897b88ca";
+import { onSite } from "./site-ro.js?v=c5f6897b88ca";
+import { ROLL_ACTS, freshRolls, rollAll } from "./entries-reopt-acts.js?v=c5f6897b88ca";
+import { ONE_ACTS } from "./entries-one-acts.js?v=c5f6897b88ca";
 
 function saveFile(text, name) {
   const a = document.createElement("a");
@@ -208,7 +208,7 @@ const ACTS = {
     draw(true);
   },
   look(E, el) {
-    E.looking = el.dataset.v;
+    E.looking = E.onPhone?.() && E.looking === el.dataset.v ? null : el.dataset.v; // on the phone the lineup opens under its name, and a second tap closes it
     draw(true);
   },
   page(E, el) {

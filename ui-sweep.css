@@ -591,6 +591,7 @@ html body.phone #lineups .lt-acts button.lt-dl,html body.phone #lineups .lt-acts
   body:not(.phone) .top:has(>.stamps .pbadge) .brand{font-size:0.9375rem}
   body:not(.phone) .top:has(>.stamps .pbadge) .themes button{padding-left:0.25rem;padding-right:0.25rem}
   body:not(.phone) .top:has(>.stamps .pbadge) .tgrp.tmain .vtabs button[data-view="lineups"]{min-width:8rem}
+  body:not(.phone) .top:has(>.stamps .pbadge):has(>select.slate) .tgrp.tmain .vtabs button[data-view]{min-width:0;padding:0 0.5rem} /* the slate menu of a two-slate day takes room too */
   body:not(.phone) .top:has(>.stamps .pbadge)>.pngroup{gap:0.375rem}
   body:not(.phone) .top:has(>.stamps .pbadge) .pnfresh>span{white-space:normal}
 }

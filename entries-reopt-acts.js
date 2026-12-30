@@ -1,11 +1,11 @@
 // What each press among the Entries page's new lineups does (the buttons' data-a in entries-reopt.js). A roll reads his Build settings as they
 // are when its turn comes and only sends them: nothing here changes a setting, a lock or a limit of his board.
-import { act, draw, setView } from "./entries-main.js?v=c05aa6d49200";
-import { download } from "./entries-acts.js?v=c05aa6d49200";
-import { refillState } from "./settings-panel.js?v=c05aa6d49200";
-import { FIVE, menSign, outOf, showingOf, toReplace, toRoll, varianceOf } from "./entries-reopt.js?v=c05aa6d49200";
-import { plural } from "./entries-plan.js?v=c05aa6d49200";
-import { shortName } from "./card-row.js?v=c05aa6d49200";
+import { act, draw, setView } from "./entries-main.js?v=c5f6897b88ca";
+import { download } from "./entries-acts.js?v=c5f6897b88ca";
+import { refillState } from "./settings-panel.js?v=c5f6897b88ca";
+import { FIVE, menSign, outOf, showingOf, toReplace, toRoll, varianceOf } from "./entries-reopt.js?v=c5f6897b88ca";
+import { plural } from "./entries-plan.js?v=c5f6897b88ca";
+import { shortName } from "./card-row.js?v=c5f6897b88ca";
 
 const draftName = (E, name) => E.M?.draft?.names.find((d) => d.name === name) ?? null;
 const cardAt = (name) => `card:${name}`;
@@ -99,6 +99,8 @@ export function landed(E) {
     act(null, cardAt(f.name), () => null).then(() => {
       f.landed = true;
       draw(true);
+      if (E.five === f && E.onPhone?.())
+        document.querySelector("#entries .en-five")?.scrollIntoView({ block: "start", behavior: "smooth" }); // they lie under their card, off a phone's screen
     });
   }
   if (E.queue) {

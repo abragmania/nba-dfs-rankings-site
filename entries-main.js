@@ -2,20 +2,20 @@
 // asks the server (lateswap?page=entries, server/slate/entries-route.js), draws the header strip and the view under it, and opens and closes
 // the page. The two panels are entries-places.js, the presses entries-acts.js, the messages entries-notes.js, the sums entries-plan.js,
 // the new lineups entries-reopt.js and their presses entries-reopt-acts.js.
-import { esc, replyVerdict } from "./lsw-common.js?v=c05aa6d49200";
-import { keepFocus } from "./board-util.js?v=c05aa6d49200";
-import { loadSavedNames, namesOf, savedLetterOf } from "./saved-panel.js?v=c05aa6d49200";
-import { brightOf, cash, countdown, countsOf, downloadLabel, fileSign, firstView, plural } from "./entries-plan.js?v=c05aa6d49200";
-import { contestsPanel, lineupsPanel, sideHtml } from "./entries-places.js?v=c05aa6d49200";
-import { listView, menHtml, outLineHtml, switchHtml } from "./entries-list.js?v=c05aa6d49200";
-import { changedView, rollsBright, rollsView, runWords, takeOutMenHtml } from "./entries-reopt.js?v=c05aa6d49200";
-import { landed } from "./entries-reopt-acts.js?v=c05aa6d49200";
-import { oneBright, oneView, poolRowsHtml } from "./entries-one.js?v=c05aa6d49200";
-import { freshPool } from "./entries-one-acts.js?v=c05aa6d49200";
-import { loadRaw, logicKey, refillState } from "./settings-panel.js?v=c05aa6d49200";
-import { noteHtml, notesAt } from "./entries-notes.js?v=c05aa6d49200";
-import { onAct, openText } from "./entries-acts.js?v=c05aa6d49200";
-import { patch } from "./entries-patch.js?v=c05aa6d49200";
+import { esc, replyVerdict } from "./lsw-common.js?v=c5f6897b88ca";
+import { keepFocus } from "./board-util.js?v=c5f6897b88ca";
+import { loadSavedNames, namesOf, savedLetterOf } from "./saved-panel.js?v=c5f6897b88ca";
+import { brightOf, cash, countdown, countsOf, downloadLabel, fileSign, firstView, plural } from "./entries-plan.js?v=c5f6897b88ca";
+import { contestsPanel, lineupsPanel, sideHtml } from "./entries-places.js?v=c5f6897b88ca";
+import { listView, menHtml, outLineHtml, switchHtml } from "./entries-list.js?v=c5f6897b88ca";
+import { changedView, rollsBright, rollsView, runWords, takeOutMenHtml } from "./entries-reopt.js?v=c5f6897b88ca";
+import { landed } from "./entries-reopt-acts.js?v=c5f6897b88ca";
+import { oneBright, oneView, poolRowsHtml } from "./entries-one.js?v=c5f6897b88ca";
+import { freshPool } from "./entries-one-acts.js?v=c5f6897b88ca";
+import { loadRaw, logicKey, refillState } from "./settings-panel.js?v=c5f6897b88ca";
+import { noteHtml, notesAt } from "./entries-notes.js?v=c5f6897b88ca";
+import { onAct, openText } from "./entries-acts.js?v=c5f6897b88ca";
+import { patch } from "./entries-patch.js?v=c5f6897b88ca";
 
 const POLL_MS = 20000;
 const RUN_MS = 500; // how often a roll under way is asked how far it is
@@ -123,6 +123,7 @@ const helpers = {
   tryStore: (fn) => opts.tryStore(fn),
   settle: () => opts.settled(),
   rulesOf: () => refillState(opts.tryStore, E.slate),
+  onPhone: () => document.body.classList.contains("phone"),
   /** The variance box: what he typed here, else his own Build setting. */
   varianceText() {
     if (E.variance != null) return E.variance;
@@ -290,7 +291,7 @@ const emptyHtml = () =>
         .map(noteHtml)
         .join(
           "",
-        )}<div class="en-drop" id="enDrop"><h2>Drop your DraftKings entries file here</h2><button class="en-btn go" data-a="file">Choose the file</button><p>It is DKEntries.csv, from the Upload Lineups page on DraftKings.</p></div><button class="en-old" data-lswtab="1">Old Entries page</button>`;
+        )}<div class="en-drop" id="enDrop"><h2>${helpers.onPhone() ? "Your DraftKings entries file" : "Drop your DraftKings entries file here"}</h2><button class="en-btn go" data-a="file">Choose the file</button><p>It is DKEntries.csv, from the Upload Lineups page on DraftKings.</p></div><button class="en-old" data-lswtab="1">Old Entries page</button>`;
 
 /** Marks the buttons whose press is under way. */
 function showBusy() {
@@ -403,7 +404,7 @@ const settingsNow = () =>
 let boardWas = [];
 /** The rows, the colours and his settings come from the board, which can be read after this page is drawn, or again: the page is drawn anew with them. */
 function followBoard() {
-  const board = [...(opts.board?.() ?? []), settingsNow()];
+  const board = [...(opts.board?.() ?? []), settingsNow(), helpers.onPhone()];
   if (board.every((x, i) => x === boardWas[i])) return;
   boardWas = board;
   draw();

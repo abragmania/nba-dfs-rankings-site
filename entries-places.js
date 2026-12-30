@@ -1,10 +1,10 @@
 // The Entries page's two panels and the lineup beside them, as HTML. Panel 1 says which contests each name plays and never moves a lineup;
 // panel 2 says which lineup each name has and never moves an entry. ui is the page's own state (entries-main.js E). Every button carries
 // data-a, what it does (entries-acts.js), and data-v, what it does it to.
-import { esc } from "./lsw-common.js?v=c05aa6d49200";
-import { gppNumber } from "./assign-order.js?v=c05aa6d49200";
-import { isCashSpot } from "./spot-name.js?v=c05aa6d49200";
-import { cardHtml, kindOf as kind, num } from "./entries-cards.js?v=c05aa6d49200";
+import { esc } from "./lsw-common.js?v=c5f6897b88ca";
+import { gppNumber } from "./assign-order.js?v=c5f6897b88ca";
+import { isCashSpot } from "./spot-name.js?v=c5f6897b88ca";
+import { cardHtml, kindOf as kind, num } from "./entries-cards.js?v=c5f6897b88ca";
 import {
   cash,
   cashInGpp,
@@ -16,8 +16,8 @@ import {
   priceGroups,
   sameMen,
   shortNames,
-} from "./entries-plan.js?v=c05aa6d49200";
-import { noteHtml, notesAt } from "./entries-notes.js?v=c05aa6d49200";
+} from "./entries-plan.js?v=c5f6897b88ca";
+import { noteHtml, notesAt } from "./entries-notes.js?v=c5f6897b88ca";
 
 const WIDE = 10; // a contest with more entries than this has them under its name, across the panel
 const PICK = 5; // the GPP names shown at once to choose from
@@ -45,7 +45,7 @@ function pickerHtml(M, ui) {
     .map((n) => chip(n))
     .join(
       "",
-    )}${more(from + PICK, "›", "Later names", from + PICK >= rest.length)}${all.includes(next) ? "" : chip(next, " new")}<span class="en-lead">click a contest to add it</span></div>`;
+    )}${more(from + PICK, "›", "Later names", from + PICK >= rest.length)}${all.includes(next) ? "" : chip(next, " new")}<span class="en-lead">${ui.onPhone?.() ? "tap" : "click"} a contest to add it</span></div>`;
 }
 
 /** One entry's box; "+" while it has no name of his choosing (open), also when DraftKings' file put his Cash lineup in it. */
@@ -127,7 +127,7 @@ function nameRow(n, M, ui, next, fillHelps) {
     open = ui.change?.name === n.name,
     { count, fees } = playsOf(M, n.name, cashInGpp(M, ui.kept));
   const bright = next === "fill" && empty && !(fillHelps && kind(n.name) === "gpp");
-  return `<div class="en-row${n.name === looking(ui) ? " on" : ""}${count ? "" : " idle"}" data-a="look" data-v="${esc(n.name)}" data-row="${esc(n.name)}"><button class="en-chip ${kind(n.name)}" data-a="look" data-v="${esc(n.name)}">${esc(n.name)}</button><span class="en-n">${count}</span><span class="en-n">${cash(fees)}</span><span class="en-lu${empty ? " none" : ""}">${empty ? "No lineup yet" : esc(lineupWords(n, ui))}</span><span class="en-n">${empty ? "" : num(n.proj)}</span><span class="en-n">${empty ? "" : cash(n.salary)}</span><button class="en-btn${bright ? " go" : ""}" data-a="change" data-v="${esc(n.name)}" aria-expanded="${open}"${n.block ? ` title="${esc(n.block)}"` : ""}>${open ? "Close" : empty ? "Choose" : "Change"}</button></div>${open ? changeHtml(ui) : ""}`;
+  return `<div class="en-row${n.name === looking(ui) ? " on" : ""}${count ? "" : " idle"}" data-a="look" data-v="${esc(n.name)}" data-row="${esc(n.name)}"><button class="en-chip ${kind(n.name)}" data-a="look" data-v="${esc(n.name)}">${esc(n.name)}</button><span class="en-n">${count}</span><span class="en-n">${cash(fees)}</span><span class="en-lu${empty ? " none" : ""}">${empty ? "No lineup yet" : esc(lineupWords(n, ui))}</span><span class="en-n">${empty ? "" : num(n.proj)}</span><span class="en-n">${empty ? "" : cash(n.salary)}</span><button class="en-btn${bright ? " go" : ""}" data-a="change" data-v="${esc(n.name)}" aria-expanded="${open}"${n.block ? ` title="${esc(n.block)}"` : ""}>${open ? "Close" : empty ? "Choose" : "Change"}</button></div>${open ? changeHtml(ui) : ui.onPhone?.() && ui.looking === n.name ? `<div class="en-peek">${sideHtml(M, { ...ui, hover: null })}</div>` : ""}`;
 }
 
 /** The names in a list, short: "GPP #1 to GPP #10", or each one. */

@@ -1,8 +1,8 @@
 // Named lineups (Entries page): a DraftKings file that already holds lineups opens with Cash, GPP #1, GPP #2 and on; whether a lineup may
 // go in a name; two names' lineups swapped; one name split when its entries hold different started men. Pure: no DOM, no fs, no clock.
 // A name is a spot of maps.js, so it stays with its Entry IDs through swaps and through a fresh file (reuploadEntries).
-import { SLOTS } from "../../slots.js?v=c05aa6d49200";
-import { assignLineup } from "./actions.js?v=c05aa6d49200";
+import { SLOTS } from "../../slots.js?v=c5f6897b88ca";
+import { assignLineup } from "./actions.js?v=c5f6897b88ca";
 import {
   contextFor,
   entryBlocks,
@@ -13,7 +13,7 @@ import {
   nameOf,
   slotsDiffering,
   spotDisagreements,
-} from "./entry-state.js?v=c05aa6d49200";
+} from "./entry-state.js?v=c5f6897b88ca";
 import {
   cleanName,
   lineupGroups,
@@ -25,8 +25,8 @@ import {
   spotEntries,
   spotNames,
   unusableIn,
-} from "./maps.js?v=c05aa6d49200";
-import { isCashContest } from "./shell.js?v=c05aa6d49200";
+} from "./maps.js?v=c5f6897b88ca";
+import { isCashContest } from "./shell.js?v=c5f6897b88ca";
 
 const isFull = (lineup) =>
   Array.isArray(lineup) && lineup.length === SLOTS.length && lineup.every((id) => typeof id === "string" && id);

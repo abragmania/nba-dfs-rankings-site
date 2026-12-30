@@ -6,16 +6,16 @@
 //   data/cache/picks/<slate>.no.json       { slate, Cash: [dk_id], GPP: [dk_id], names: { dk_id: name }, saved_at }
 //   data/cache/picks/<slate>.no-late.json  { slate, Late: [dk_id], names, saved_at }
 // so a damaged file stops only its own kind. The route, the reads and writes, and the pure steps the build route uses are here.
-import fs from "../../site/shim/fs.js?v=c05aa6d49200";
-import path from "../../site/shim/path.js?v=c05aa6d49200";
-import { dataRoot } from "../slate/store.js?v=c05aa6d49200";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=c05aa6d49200";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=c05aa6d49200";
-import { laterThan, badBase } from "../slate/mode-file.js?v=c05aa6d49200";
-import { refuseCrossSiteRead } from "../lib/origin.js?v=c05aa6d49200";
-import { countLimits } from "./exposure.js?v=c05aa6d49200";
-import { DEFAULT_COUNT } from "../../slots.js?v=c05aa6d49200";
-import { applyListDiff } from "../../merge-saves.js?v=c05aa6d49200";
+import fs from "../../site/shim/fs.js?v=c5f6897b88ca";
+import path from "../../site/shim/path.js?v=c5f6897b88ca";
+import { dataRoot } from "../slate/store.js?v=c5f6897b88ca";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=c5f6897b88ca";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=c5f6897b88ca";
+import { laterThan, badBase } from "../slate/mode-file.js?v=c5f6897b88ca";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=c5f6897b88ca";
+import { countLimits } from "./exposure.js?v=c5f6897b88ca";
+import { DEFAULT_COUNT } from "../../slots.js?v=c5f6897b88ca";
+import { applyListDiff } from "../../merge-saves.js?v=c5f6897b88ca";
 
 export const NO_MODES = Object.freeze(["Cash", "GPP"]);
 export const LATE = "Late";

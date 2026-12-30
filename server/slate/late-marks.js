@@ -6,13 +6,13 @@
 // The page (server/board/late-keep.js) reads it when Late Optimize opens and writes it on each change; the server copy wins over the
 // browser's. On the public site this same code runs in the browser and the file lives in the visitor's storage (site-src/shim/fs.js).
 // A body that cannot be used is refused whole with its reason (G62: nothing in it is dropped silently).
-import fs from "../../site/shim/fs.js?v=c05aa6d49200";
-import path from "../../site/shim/path.js?v=c05aa6d49200";
-import { dataRoot } from "./store.js?v=c05aa6d49200";
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=c05aa6d49200";
-import { error } from "../../site/shim/log.js?v=c05aa6d49200";
-import { SLOTS } from "../../slots.js?v=c05aa6d49200";
-import { send, fail, readJson, openSlate } from "./http-helpers.js?v=c05aa6d49200";
+import fs from "../../site/shim/fs.js?v=c5f6897b88ca";
+import path from "../../site/shim/path.js?v=c5f6897b88ca";
+import { dataRoot } from "./store.js?v=c5f6897b88ca";
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=c5f6897b88ca";
+import { error } from "../../site/shim/log.js?v=c5f6897b88ca";
+import { SLOTS } from "../../slots.js?v=c5f6897b88ca";
+import { send, fail, readJson, openSlate } from "./http-helpers.js?v=c5f6897b88ca";
 
 export const LATE_MARKS = Object.freeze(["started", "lock", "open"]);
 const MAX_GAMES = 40;
