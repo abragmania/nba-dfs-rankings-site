@@ -12,13 +12,13 @@
 // in the data repo (the key then also needs Contents read and write there), the cloud job started with salary_upload=<its path> and followed as above.
 // With the pull relay set (relay-pull.js RELAY_ADDRESS, handed in by site.js) a press, an upload and the status go through it and no key is ever asked for; the key and all that is
 // said of it above are then only the way back when the relay is silent and this browser still keeps one. The site repo is public, so its files are read with no key.
-import { adoptFresh } from "./static-api.js?v=4c9076169ec5";
-import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=4c9076169ec5";
-import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=4c9076169ec5";
-import { isSalarySlate } from "../pull-causes.js?v=4c9076169ec5";
-import { feedsOf, feedRows, lookReadMs } from "../pull-now-fresh.js?v=4c9076169ec5";
-import { officialLine } from "../official-line.js?v=4c9076169ec5";
-import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=4c9076169ec5";
+import { adoptFresh } from "./static-api.js?v=85ff800f6c07";
+import { poolRowWhy, hasDkId } from "../server/slate/out-pool.js?v=85ff800f6c07";
+import { pullLine, buildSources, etStamp, cloudState, newestDone, publishedChanges } from "../pull-now.js?v=85ff800f6c07";
+import { isSalarySlate } from "../pull-causes.js?v=85ff800f6c07";
+import { feedsOf, feedRows, lookReadMs } from "../pull-now-fresh.js?v=85ff800f6c07";
+import { officialLine } from "../official-line.js?v=85ff800f6c07";
+import { deployOutcome, deployRunsUrl } from "../deploy-outcome.js?v=85ff800f6c07";
 import {
   readChosen,
   sendChosen,
@@ -27,7 +27,7 @@ import {
   sentFirst,
   randomTag,
   UPLOAD_ASK,
-} from "./site-upload.js?v=4c9076169ec5"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
+} from "./site-upload.js?v=85ff800f6c07"; // the site's Upload salary file rides this runner (Adam 10:21 AM 12-09)
 import {
   createRelayPull,
   asGitHubRun,
@@ -38,7 +38,7 @@ import {
   newestPublishMs,
   sayMissed,
   LATE,
-} from "./relay-pull.js?v=4c9076169ec5";
+} from "./relay-pull.js?v=85ff800f6c07";
 
 export const DATA_REPO = "abragmania/NBADFSRankings";
 export const SITE_REPO = "abragmania/nba-dfs-rankings-site";
@@ -146,7 +146,7 @@ import {
   siteCaughtUp,
   runJobsNeeded,
   cloudEntries as siteCloudEntries,
-} from "../cloud-run.js?v=4c9076169ec5";
+} from "../cloud-run.js?v=85ff800f6c07";
 export { runVerdict, NOT_PUBLISHED, notPublishedWhy, siteCaughtUp, runJobsNeeded, siteCloudEntries };
 
 /**
@@ -184,6 +184,13 @@ export function siteVerdict({ before, after, runStartedAt }) {
     return "published";
   return "not_seen";
 }
+
+/** The cloud's last read as published (publish_facts.mjs last_read), as cloud-run.js cloudEntries takes it. Pure. */
+const lastReadOf = (r) => ({
+  readMs: Date.parse(r?.read_at ?? ""),
+  status: r?.status ?? null,
+  ...(r?.refused ? { refused: r.refused } : {}),
+});
 
 /** A TwoGun read the cloud job records as good (tools/cloud_cycle.mjs PULL_OK, less "skipped", which read nothing). */
 const READ_OK = new Set(["pulled", "unchanged", "older"]);
@@ -851,13 +858,12 @@ export function createSitePull({
       } catch {
         pulledMs = NaN;
       } // read above already (figuresOf); unreadable: the run's own entry stands alone
-      const lr = after?.pull_facts?.last_read,
-        last = pressLast({
-          slatePulledMs: pulledMs,
-          run: theRun ? runShape(theRun) : null,
-          read: { readMs: Date.parse(lr?.read_at ?? ""), status: lr?.status ?? null },
-          jobs: badJobs,
-        });
+      const last = pressLast({
+        slatePulledMs: pulledMs,
+        run: theRun ? runShape(theRun) : null,
+        read: lastReadOf(after?.pull_facts?.last_read),
+        jobs: badJobs,
+      });
       return {
         state: "pulled",
         line: `${pullLine({ state: "pulled", at: etNow(now()), ...f, saved: { state: "pushed" } })}${note ? ` ${note}` : ""}`,
@@ -1061,7 +1067,7 @@ export function createSitePull({
     if (!Number.isNaN(checkMs) && typeof facts.last_check.result === "string")
       found.push({ atMs: checkMs, where: "app", result: facts.last_check.result });
     const pub = Date.parse(meta?.publishedAt);
-    const lastRead = { readMs: Date.parse(facts?.last_read?.read_at), status: facts?.last_read?.status ?? null };
+    const lastRead = lastReadOf(facts?.last_read);
     const steps =
       cloudRun && runJobsNeeded({ run: cloudRun, read: lastRead, publishedMs: pub })
         ? await runJobs(key, cloudRun.id ?? null, cloudRun.doneMs)

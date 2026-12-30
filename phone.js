@@ -2,8 +2,8 @@
 // Build screen and the Players screen. At 600 px and up this file does nothing and builds nothing. It draws no second copy of any action: every tap is the desktop's own
 // control (board.js's click handler by data attribute, the panel's own Cash / GPP, count and Build buttons restyled by phone.css, the header's own tabs clicked for the
 // Lineups, Console and Log screens). The screens redraw from the board's own state when the optimizer panel or the player rows redraw (observers), never from a copy.
-import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=4c9076169ec5";
-import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=4c9076169ec5";
+import { PHONE_QUERY, tabPresses, morePresses } from "./phone-model.js?v=85ff800f6c07";
+import { tuneOpt, stepCount, tuneCard, drawBuild, drawPlayers } from "./phone-draw.js?v=85ff800f6c07";
 
 // More (walk-through 12-04, item 1): Scenario and Entries had no button on a touch screen (the header's are hidden); More opens a small sheet over the bar whose buttons press those header controls.
 const TABS = [
@@ -76,7 +76,7 @@ export function createPhone(ctx) {
       tb = (attr, v, label, on) => `<button type="button" ${attr}="${v}" class="${on ? "on" : ""}">${label}</button>`;
     const themes = `<div class="ph-themes" role="group" aria-label="Theme">${tb("data-shade", "dark", "Dark", !lt)}${tb("data-shade", "light", "Light", lt)}${tb("data-theme", "black", "Black", !lt && !nv)}${tb("data-theme", "navy", "Navy", !lt && nv)}</div>`; // finding 13: the header's theme switch is hidden on a touch screen, so it lives here
     const lo = $("lsBtn"),
-      loOn = lo?.classList.contains("on"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
+      loOn = lo?.hasAttribute("data-late"); // Late Optimize: the header's own switch (Adam 9:39 PM 12-08), hidden on a touch screen
     const looks = `<button type="button" data-ph-act="console">Console</button><button type="button" data-ph-act="log">Log</button><button type="button" data-ph-act="inj">Injuries</button>`; // the header's BOARD group, hidden on a touch screen (Adam 5:36 PM 12-23)
     sheet.innerHTML = `${themes}${looks}${lo ? `<button type="button" data-ph-act="late" aria-pressed="${loOn}"${lo.disabled ? ` disabled title="${esc(lo.title ?? "")}"` : ""}>${loOn ? "Leave Late Optimize" : "Late Optimize"}</button>` : ""}${sn ? `<button type="button" data-ph-act="scenario">Scenario</button>` : ""}${$("cvBtn") ? `<button type="button" data-ph-act="constellation">Constellation</button>` : ""}${$("mwBtn") ? `<button type="button" data-ph-act="minutes">Minutes</button>` : ""}${en ? `<button type="button" data-ph-act="entries">Entries</button>` : ""}`;
   }

@@ -1,12 +1,12 @@
 // The Lineups tab's sending and ordering of builds and spots: the build send and keep, the spot send, the order plan and assignment, the spot set, the swap save and run, moved out of lineups-panel.js.
-import { viewModel, offBoardMen, offBoardLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js?v=4c9076169ec5";
-import { savedCall } from "./saved-panel.js?v=4c9076169ec5";
-import { planInOrder, orderSummary } from "./assign-order.js?v=4c9076169ec5";
-import { effMode, heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js?v=4c9076169ec5";
-import { markBuilt } from "./new-lineups.js?v=4c9076169ec5";
-import { inTime } from "./late-keep.js?v=4c9076169ec5";
-import { createUnsaved, inGroups, keepForNextOpen } from "./leave-saves.js?v=4c9076169ec5";
-import { labelOf, noPicks, readBuildsFor, REPLACED } from "./lineups-panel.js?v=4c9076169ec5";
+import { viewModel, offBoardMen, offBoardLabel, savedLabel, heldSpots, outNamesOfCtx } from "./lineups-tab.js?v=85ff800f6c07";
+import { savedCall } from "./saved-panel.js?v=85ff800f6c07";
+import { planInOrder, orderSummary } from "./assign-order.js?v=85ff800f6c07";
+import { effMode, heldOf, keepRecent, pinAll, toRecord } from "./recent-builds.js?v=85ff800f6c07";
+import { markBuilt } from "./new-lineups.js?v=85ff800f6c07";
+import { inTime } from "./late-keep.js?v=85ff800f6c07";
+import { createUnsaved, inGroups, keepForNextOpen, keepSpotsForNextOpen, sendKeptSpots } from "./leave-saves.js?v=85ff800f6c07";
+import { labelOf, noPicks, readBuildsFor, REPLACED } from "./lineups-panel.js?v=85ff800f6c07";
 
 /**
  * What goes for the builds when the page closes with writes not yet answered (leave-saves.js): the last write of each build, the newest first. A build that a newer one of its own mode has replaced is
@@ -32,7 +32,8 @@ const unsavedBuilds = (X) =>
     requests: leavingBuilds,
     tooLarge: ({ slate, body }) => keepForNextOpen(slate, body),
   }));
-/** The same for the spots: one write per slate with each change in click order, since requests sent together may arrive in any order (slate/spots.js applyLeaving). */
+/** The same for the spots: one write per slate with each change in click order, since requests sent together may arrive in any order (slate/spots.js applyLeaving). Too large, they are
+ *  kept for the slate's next open (readSpotsFor). */
 const unsavedSpots = (X) =>
   (X.P.spotsUnsaved ??= createUnsaved({
     api: X.api,
@@ -42,7 +43,10 @@ const unsavedSpots = (X) =>
       inGroups(changes, (c) => c.slate).map((group) => ({
         url: `/api/slate/${encodeURIComponent(group[0].slate)}/spots`,
         body: { leaving: group.map((c) => c.body) },
+        slate: group[0].slate,
+        changes: group.map(({ body, was }) => ({ body, was })),
       })),
+    tooLarge: ({ slate, changes }) => keepSpotsForNextOpen(slate, changes),
   }));
 
 function sendBuild(X, slate, body, own) {
@@ -142,10 +146,11 @@ export function dropBuild(X, id, own) {
 
 // ---------- spots ----------
 /** Reads the slate's spots from the server (only while that slate is still on show). Until a read succeeds the spots are unknown:
- *  no chips, no menu, never "none". */
+ *  no chips, no menu, never "none". Changes too large to send as the page closed go first (leave-saves.js). */
 export async function readSpotsFor(X, name, own) {
-  const { P } = X;
-  const read = X.api(`/api/slate/${encodeURIComponent(name)}/spots`)
+  const { P } = X,
+    get = () => X.api(`/api/slate/${encodeURIComponent(name)}/spots`);
+  const read = (sendKeptSpots(X, name)?.then(get) ?? get())
     .then((out) => {
       if (name === X.ctx().name) {
         Object.assign(P, {
@@ -180,11 +185,12 @@ const EMPTY_SPOT = { lineup_id: null, slots: null, assigned_at: null };
 
 /** Sends one spot change for the slate it was made on, behind the earlier ones of that slate (a new slate starts a new queue, so
  *  an old slate's answer never lands on the new one). The page has already shown the change; the server's file answers after, and
- *  only the last answer in the queue is drawn. A refused or failed write is read back from the server, never guessed. */
-export function sendSpot(X, slate, body, own, { onOk = null } = {}) {
+ *  only the last answer in the queue is drawn. A refused or failed write is read back from the server, never guessed.
+ *  was: the lineup an assigned spot held before the click. */
+export function sendSpot(X, slate, body, own, { onOk = null, was = null } = {}) {
   const { P } = X,
     gen = P.spotGen ?? 0,
-    answered = unsavedSpots(X).add({ slate, body });
+    answered = unsavedSpots(X).add({ slate, body, was });
   P.spotPending = (P.spotPending ?? 0) + 1;
   const run = (P.spotQueue ?? Promise.resolve()).then(() =>
     X.api(`/api/slate/${encodeURIComponent(slate)}/spots`, {
@@ -389,6 +395,7 @@ export function spotSet(X, id, spot, own, { force = false, confirmed = false } =
     own,
     tookFrom
       ? {
+          was: before[spot].lineup_id,
           onOk: (out) => {
             P.spotUndo = {
               before,
@@ -398,7 +405,7 @@ export function spotSet(X, id, spot, own, { force = false, confirmed = false } =
             own.render(X);
           },
         }
-      : {},
+      : { was: before[spot]?.lineup_id ?? null },
   );
 }
 

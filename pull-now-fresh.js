@@ -1,6 +1,6 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=4c9076169ec5";
-import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=4c9076169ec5";
+import { esc, tipMs, etStamp } from "./board-util.js?v=85ff800f6c07";
+import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=85ff800f6c07";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -111,7 +111,7 @@ export function twogunMiss(st) {
     looks = (light?.unknown ?? []).filter((u) => u?.source === "TwoGun board"),
     readSince = light?.atMs > last?.atMs && !light.site && !looks.length,
     failed = (last?.only === "twogun" || last?.result === CHECK_READ) && !readSince, // CHECK_READ: the same, as the check record says it (the site, the other computer)
-    refused = last?.refused === true && last?.result === "failed" && !readSince;
+    refused = last?.refused === true && ["failed", "no_board"].includes(last.result) && !readSince; // no_board: the new day has none, and the night still running has one (core.js refusedWhy)
   return {
     failed,
     signIn: looks.some((u) => SIGN_IN.test(u.why ?? "")) || (failed && SIGN_IN.test(last.why ?? "")),

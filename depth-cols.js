@@ -7,7 +7,7 @@
 // The order of the bench on every page is the chart read across (minutes-rules.js chartOrder).
 // A move also says what it claims (withClaims): `over`, the men he was put over, and `under`, the men put over him. What a drag says of the minutes is read from these (claimPairs), not from where the
 // sources have the men, so it stands when they change their order. A move saved before 12-28 has neither field.
-import { POSITIONS, UNLISTED, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js?v=4c9076169ec5";
+import { POSITIONS, UNLISTED, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js?v=85ff800f6c07";
 export { POSITIONS };
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
@@ -449,6 +449,39 @@ export function claimPairs(moves) {
       if (!gone(other) && !reaches(taken, b, a) && !taken.some(([x, y]) => x === a && y === b)) taken.push([a, b]);
   }
   return taken;
+}
+
+/** A move as text, whatever the order of its fields: a file and a page write them in different orders. */
+const moveText = (m) => JSON.stringify(Object.entries(m).sort(([a], [b]) => (a < b ? -1 : 1)));
+/**
+ * His list of moves as a closing page holds it, laid on the chart's list as it is now (minutes/route.js). was: the lists the chart may have held if only this page wrote: the one it last read, then each it
+ * sent with no answer. A move in none of them was made on another page or the other computer: it stands, unless this page moved the same man later. A man this page left as it read him follows the chart, and a
+ * move it took back goes. His own list exactly when nobody else moved anyone. Pure.
+ */
+export function mergeMoves(mine, live, was) {
+  const known = new Set(was.flat().map(moveText)),
+    read = new Set((was[0] ?? []).map(moveText)),
+    now = new Map(live.map((m) => [m.key, m])),
+    ours = new Map(mine.map((m) => [m.key, m])),
+    ms = (m) => Date.parse(m.at);
+  const foreign = live.filter((m) => {
+      const own = ours.get(m.key);
+      return !known.has(moveText(m)) && !(own && moveText(own) === moveText(m));
+    }),
+    theirs = new Set(
+      foreign
+        .filter((m) => {
+          const own = ours.get(m.key);
+          return !own || read.has(moveText(own)) || ms(m) > ms(own);
+        })
+        .map((m) => m.key),
+    ),
+    // A move this page only read, taken back elsewhere since. Not when a list this page sent dropped the man: that absence may be its own, and an Undo has put him in again.
+    putBack = (m) =>
+      read.has(moveText(m)) && !now.has(m.key) && was.slice(1).every((list) => list.some((x) => x.key === m.key)),
+    kept = mine.filter((m) => !theirs.has(m.key) && !putBack(m));
+  if (!theirs.size && kept.length === mine.length) return mine;
+  return [...foreign.filter((m) => theirs.has(m.key)), ...kept].sort((a, b) => ms(a) - ms(b));
 }
 
 /** Whether two moves of a man say the same, their times aside. Pure. */

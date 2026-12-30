@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=4c9076169ec5";
+import { keyOf, adjText } from "./console-engine.js?v=85ff800f6c07";
 import {
   calc,
   canonRecord,
@@ -13,17 +13,17 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=4c9076169ec5";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=4c9076169ec5";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=4c9076169ec5";
-import { FN, fmtv } from "./console-cmd.js?v=4c9076169ec5";
-import { COLS } from "./console-render.js?v=4c9076169ec5";
-import { PIN_MAX } from "./override-limits.js?v=4c9076169ec5";
-import { EMPTY_RECORD } from "./figures.js?v=4c9076169ec5";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=4c9076169ec5";
-import { addMove, dropMove } from "./depth-cols.js?v=4c9076169ec5";
-import { layCharts } from "./depth-lay.js?v=4c9076169ec5";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=4c9076169ec5";
+} from "./console-model.js?v=85ff800f6c07";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=85ff800f6c07";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=85ff800f6c07";
+import { FN, fmtv } from "./console-cmd.js?v=85ff800f6c07";
+import { COLS } from "./console-render.js?v=85ff800f6c07";
+import { PIN_MAX } from "./override-limits.js?v=85ff800f6c07";
+import { EMPTY_RECORD } from "./figures.js?v=85ff800f6c07";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=85ff800f6c07";
+import { addMove, dropMove } from "./depth-cols.js?v=85ff800f6c07";
+import { layCharts } from "./depth-lay.js?v=85ff800f6c07";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=85ff800f6c07";
 export {
   setNews,
   undoNews,
@@ -47,7 +47,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=4c9076169ec5";
+} from "./console-edits.js?v=85ff800f6c07";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());
@@ -159,7 +159,7 @@ const minutesUrl = (slate, team) => `/api/minutes/${encodeURIComponent(slate)}/t
  * The requests a closing page sends for its Console saves not yet answered: per slate and team, the last depth-chart list, the last role marks and the last record, once each. ok: { key: the sig of
  * the team's record, or the stamp of its role marks, as this page's last answered save of it left them }. A record names in `leaving.seen` every record the server may hold if nothing but this
  * page wrote since (the one it last saw, and each of these saves, as any of them may have landed), so the server writes it over those and never over another page's (console-route.js handleSave).
- * Role marks name each of these lists in `leaving` the same way (minutes/route.js). The chart and the marks go first: the server's send after a team's save reads them. Pure.
+ * Role marks name each of these lists in `leaving` the same way, and the chart in `was`, after the list this page last read (minutes/route.js; none on a team it never read). The chart and the marks go first: the server's send after a team's save reads them. Pure.
  */
 export function leavingConsole(changes, ok = {}) {
   const first = [],
@@ -168,9 +168,14 @@ export function leavingConsole(changes, ok = {}) {
     const last = group.at(-1),
       { kind, slate, team } = last,
       had = ok[leaveKey(last)];
-    if (kind === "depth")
-      first.push({ url: minutesUrl(slate, team), body: { action: "depth", moves: last.moves, leaving: true } });
-    else if (kind === "role")
+    if (kind === "depth") {
+      const read = group[0].base, // his first unanswered change was made on it
+        was = Array.isArray(read) ? { was: [read, ...group.slice(0, -1).map((x) => x.moves)].slice(0, 50) } : {}; // 50: the most the route takes
+      first.push({
+        url: minutesUrl(slate, team),
+        body: { action: "depth", moves: last.moves, leaving: true, ...was },
+      });
+    } else if (kind === "role")
       first.push({
         url: minutesUrl(slate, team),
         body: { action: "role", marks: last.marks, base: had ?? group[0].base, leaving: group.map((x) => x.marks) },
@@ -373,9 +378,11 @@ export function saveDepth(c) {
     if (!Array.isArray(S.depth_moves)) continue;
     const text = JSON.stringify(S.depth_moves);
     if (text === c.depthSaved[code]) continue;
+    const held = c.depthSaved[code], // the list the server holds once the saves before this one have landed
+      base = held === undefined || held === "unsaved" ? null : JSON.parse(held);
     c.depthSaved[code] = text;
     countSend(c, "chartSent", code);
-    const answered = onLeaveLine(c, { kind: "depth", slate: name, team: code, moves: JSON.parse(text) });
+    const answered = onLeaveLine(c, { kind: "depth", slate: name, team: code, moves: JSON.parse(text), base });
     c.saveQueue = c.saveQueue.then(async () => {
       try {
         await c.api(minutesUrl(name, code), {

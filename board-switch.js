@@ -20,10 +20,12 @@ export function mountBoardSwitch({ top, body, sw }) {
   let leaving = false; // the Player list press made on the way to Cash ranks or GM Mode must not close the screen about to be opened
 
   // Late Optimize is a mode laid over the Player list with its own lit button: the Player list's gives way, one lit tab at a time (review 12-25, 45). The phone's tabs are its own.
-  const late = () => (!has("phone") ? top.querySelector("#lsBtn.on") : null);
+  // data-late says the mode is on (board-views.js); its button is lit only while the list it lies over is on show, so never beside the Console's or Cash ranks'.
+  const late = () => (!has("phone") ? top.querySelector("#lsBtn[data-late]") : null);
 
   function sync() {
     let lit = boardLit(has);
+    top.querySelector("#lsBtn")?.classList.toggle("on", lit === "list" && Boolean(late()));
     if (lit === "list" && late()) lit = null;
     for (const b of top.querySelectorAll('[data-view="list"],[data-bv]')) {
       const on = lit === (b.dataset.bv ?? "list");

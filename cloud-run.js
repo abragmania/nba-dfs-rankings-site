@@ -39,7 +39,7 @@ function withMissed(entry, missed) {
     ...entry,
     ...(twogun ? { result: "failed", only: "twogun" } : {}),
     missed,
-    why: [entry.why, `not read: ${missed}`].filter(Boolean).join("; "),
+    why: entry.refused ? entry.why : [entry.why, `not read: ${missed}`].filter(Boolean).join("; "), // refused: TwoGun was read, and why says which board was not taken
   };
 }
 
@@ -102,24 +102,25 @@ export function onlyPullFailed(jobs) {
   return bad.length > 0 && bad.every((s) => s.name === "pull");
 }
 
-/** The last-read record's status (tools/cloud_cycle.mjs recordRead: TwoGun's read alone) as the status block's result. A failed one missed TwoGun only. Pure. */
-const readResult = (status) =>
+/** The last-read record (tools/cloud_cycle.mjs recordRead: TwoGun's read alone) as the status block's result. A failed one missed TwoGun only; refused: TwoGun has a board up that the read did not take, why
+ *  saying why, as a press's own record does (server/pullnow/press.js). Pure. */
+const readResult = ({ status, refused = null }) =>
   status === "no_board_today"
     ? { result: "no_board" }
     : status === "failed"
-      ? { result: "failed", only: "twogun" }
+      ? { result: "failed", only: "twogun", ...(refused ? { refused: true, why: refused } : {}) }
       : { result: status };
 
 /**
  * The status's cloud entries (12-01: a finished run that did not publish read "The outcome is unknown" until another run published). run: newestDone's
- * { doneMs, createdMs, conclusion }; read: the last read { readMs, status }; publishedMs: the site's publish (NaN where it is not known: the app); jobs (or jobsWhy) when
+ * { doneMs, createdMs, conclusion }; read: the last read { readMs, status, refused? }; publishedMs: the site's publish (NaN where it is not known: the app); jobs (or jobsWhy) when
  * runJobsNeeded. The run's entry: failed with its step (kept until a newer run); a run that succeeded is dropped once the site published after it,
  * else the read's status when the read happened during it ("finished" when that read has no status), "not_published" with the run's own reason, "finished" when its
  * steps claim a publish (runPublished) AND the site's own publish time is at or after the run's start (two independent proofs; its read is not on this computer yet),
  * or unknown saying what could not be read, that the site shows no publish since the run started, or that it named no reason (a publish in its window with no claim
  * from the run may be another machine's, so it proves nothing). publishedWhy: why the site's publish time is not known, when it is not. The read is its own entry
  * unless the run's entry carries it. The run's entry also carries what its "Not read" step names (withMissed). A run whose "pull" step alone failed missed only TwoGun (onlyPullFailed): its entry says so (only: "twogun"), or "no_board" when its read found none.
- * [{ atMs, where, result, why?, only? }]. Pure.
+ * [{ atMs, where, result, why?, only?, refused? }]. Pure.
  */
 export function cloudEntries({
   run = null,
@@ -139,12 +140,12 @@ export function cloudEntries({
     if (run.conclusion !== "success" && onlyPullFailed(jobs)) {
       const said = named
         ? { result: "not_published", why: `site not updated: ${named}` }
-        : { result: "failed", only: "twogun", why, ...(within ? readResult(read.status) : {}) };
+        : { result: "failed", only: "twogun", why, ...(within ? readResult(read) : {}) };
       out.push({ ...at, ...said });
       carried = within;
     } else if (run.conclusion !== "success") out.push({ ...at, result: "failed", why });
     else if (within) {
-      out.push({ ...at, ...(read.status ? readResult(read.status) : { result: "finished" }) });
+      out.push({ ...at, ...(read.status ? readResult(read) : { result: "finished" }) });
       carried = true;
     } else if (!jobs)
       out.push({
@@ -174,6 +175,6 @@ export function cloudEntries({
     out[0] = withMissed(out[0], notReadWhy(jobs));
   }
   if (!carried && read && Number.isFinite(read.readMs))
-    out.push({ atMs: read.readMs, where: "cloud", ...(read.status ? readResult(read.status) : { result: "unknown" }) });
+    out.push({ atMs: read.readMs, where: "cloud", ...(read.status ? readResult(read) : { result: "unknown" }) });
   return out;
 }

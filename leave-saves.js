@@ -57,35 +57,41 @@ export function inGroups(changes, keyOf) {
   return [...groups.values()];
 }
 
-// ---------- a build too large to go with the page: kept in this browser, sent when the slate is next opened ----------
-const keptKey = (slate) => `nbaboard.builds.unsent.${slate}`;
+// ---------- a build, or spot changes, too large to go with the page: kept in this browser, sent when the slate is next opened ----------
+const buildsKey = (slate) => `nbaboard.builds.unsent.${slate}`,
+  spotsKey = (slate) => `nbaboard.spots.unsent.${slate}`;
 
-/** The builds kept for a slate, taken out of the browser's storage; [] with none or no storage. */
-function takeKept(slate) {
+/** What is kept under a key, taken out of the browser's storage; [] with none or no storage. */
+function takeKept(key) {
   try {
-    const list = JSON.parse(localStorage.getItem(keptKey(slate)) ?? "[]");
-    localStorage.removeItem(keptKey(slate));
+    const list = JSON.parse(localStorage.getItem(key) ?? "[]");
+    localStorage.removeItem(key);
     return Array.isArray(list) ? list : [];
   } catch {
     return []; // no storage here (a private window, a test): nothing was kept either
   }
 }
 
-/** Keeps one build body ({ put }) for the slate's next open. */
-export function keepForNextOpen(slate, body) {
+function keep(key, item, what) {
   try {
-    localStorage.setItem(keptKey(slate), JSON.stringify([...takeKept(slate), body]));
+    const kept = JSON.parse(localStorage.getItem(key) ?? "[]");
+    localStorage.setItem(key, JSON.stringify([...(Array.isArray(kept) ? kept : []), item]));
   } catch (e) {
-    console.warn("A build too large to send as the page closed could not be kept either:", e.message);
+    console.warn(`${what} too large to send as the page closed could not be kept either:`, e.message);
   }
 }
+/** Keeps one build body ({ put }) for the slate's next open. */
+export const keepForNextOpen = (slate, body) => keep(buildsKey(slate), body, "A build");
+/** Keeps a closing page's spot changes, [{ body, was }] in click order (was: the lineup an assigned spot held before the click), for the slate's next open. */
+export const keepSpotsForNextOpen = (slate, changes, at = new Date().toISOString()) =>
+  keep(spotsKey(slate), { at, changes }, "Spot changes");
 
 /**
  * Sends the builds kept for a slate, before its builds are read. Null with none kept. One the server has never had is sent as any new build is (it refuses one older than the build it holds). One it has
  * under the same id is not sent, since another page may have changed it after this one closed: when they differ, he is told.
  */
 export function sendKeptBuilds({ api, toast }, slate) {
-  const kept = takeKept(slate);
+  const kept = takeKept(buildsKey(slate));
   if (!kept.length) return null;
   const url = `/api/slate/${encodeURIComponent(slate)}/builds`;
   const one = async (body) => {
@@ -108,6 +114,72 @@ export function sendKeptBuilds({ api, toast }, slate) {
         if (!refused) keepForNextOpen(slate, body); // the server did not answer: tried again at the next open
         toast(
           `The ${body.put?.mode} build made as the page closed ${refused ? "could not be saved" : "is not saved yet"}: ${e.message}`,
+          "err",
+        );
+      }
+  };
+  return all();
+}
+
+/** What a spot change leaves each spot it names holding: [[spot, lineup id or null]]. */
+function spotsAfter({ assign, release, remove, bulk, restore }) {
+  if (assign) return [[assign.spot, assign.lineup_id]];
+  if (bulk) return bulk.assignments.map((a) => [a.spot, a.lineup_id]);
+  if (restore)
+    return Object.keys({ ...restore.expect, ...restore.spots }).map((n) => [n, restore.spots[n]?.lineup_id ?? null]);
+  return [[release ?? remove, null]];
+}
+/**
+ * The kept changes that may still go, on the spots as the server holds them now. An assignment is the one change the server takes whatever the spot holds, so it is left out here once the spot was given out
+ * after the page closed, or holds a lineup neither his clicks nor the page before them had there; the server judges every other change itself (slate/spots.js applySpots). Pure.
+ */
+export function spotsToSend({ at, changes }, spots) {
+  const his = new Map();
+  for (const { body, was } of changes) {
+    if (body.assign) his.set(body.assign.spot, [...(his.get(body.assign.spot) ?? []), was ?? null]);
+    for (const [spot, id] of spotsAfter(body)) his.set(spot, [...(his.get(spot) ?? []), id]);
+  }
+  return changes
+    .map((c) => c.body)
+    .filter(({ assign }) => {
+      if (!assign) return true;
+      const now = spots[assign.spot];
+      return his.get(assign.spot).includes(now?.lineup_id ?? null) && !(now?.assigned_at > at);
+    });
+}
+
+/** Sends the spot changes kept for a slate, before its spots are read. Null with none kept. A spot that does not hold in the end what he gave it is named to him. */
+export function sendKeptSpots({ api, toast }, slate) {
+  const kept = takeKept(spotsKey(slate));
+  if (!kept.length) return null;
+  const url = `/api/slate/${encodeURIComponent(slate)}/spots`;
+  const one = async (item) => {
+    let { spots } = await api(url);
+    const leaving = spotsToSend(item, spots);
+    if (leaving.length)
+      try {
+        const body = JSON.stringify({ leaving });
+        ({ spots } = await api(url, { method: "POST", headers: { "content-type": "application/json" }, body }));
+      } catch (e) {
+        if (e.code !== "NOTHING_CHANGED") throw e; // each had landed already or is refused on the spots as they are: told apart below
+      }
+    const wanted = new Map(item.changes.flatMap((c) => spotsAfter(c.body))),
+      lost = [...wanted].filter(([spot, id]) => (spots[spot]?.lineup_id ?? null) !== id).map(([spot]) => spot);
+    if (lost.length)
+      toast(
+        `Your last change to ${lost.join(", ")} was too large to save as the page closed, and the spots have changed since; make it again.`,
+        "err",
+      );
+  };
+  const all = async () => {
+    for (const item of kept)
+      try {
+        await one(item);
+      } catch (e) {
+        const refused = e.status >= 400 && e.status < 500 && e.code !== "SYNC_RUNNING";
+        if (!refused) keepSpotsForNextOpen(slate, item.changes, item.at); // the server did not answer: tried again at the next open
+        toast(
+          `The spot changes made as the page closed ${refused ? "could not be saved" : "are not saved yet"}: ${e.message}`,
           "err",
         );
       }
