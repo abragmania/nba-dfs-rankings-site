@@ -2,9 +2,9 @@
 // game (a game whose tip has passed is marked by default, his mark rules). A Started man stays in his spot; a Lock is in every lineup at
 // whatever spot works (Adam 12:26 PM 12-19); Late optimize fills the rest from games not marked started. Where the men are seated is
 // late-place.js. Pure ES module (the browser and the server both load it): the clock is always passed in, never read here.
-import { tipMs } from "./board-util.js?v=e20ab148afde";
-import { SLOTS } from "./slots.js?v=e20ab148afde";
-import { takeOut } from "./late-place.js?v=e20ab148afde";
+import { tipMs } from "./board-util.js?v=6b33e77a20ac";
+import { SLOTS } from "./slots.js?v=6b33e77a20ac";
+import { takeOut } from "./late-place.js?v=6b33e77a20ac";
 
 /**
  * Each game on the slate and whether it counts as started: every game whose tip is at or before nowMs has; before its tip, Adam's mark

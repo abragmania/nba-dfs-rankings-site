@@ -1,6 +1,6 @@
 // The Pull now badge and the published-changes lines, moved out of pull-now.js.
-import { lastName } from "./console-model.js?v=e20ab148afde";
-import { withFreshness, claimsFor, outVsFive, keptWords } from "./lineup-proposals.js?v=e20ab148afde";
+import { lastName } from "./console-model.js?v=6b33e77a20ac";
+import { withFreshness, claimsFor, outVsFive, keptWords } from "./lineup-proposals.js?v=6b33e77a20ac";
 
 /** The badge's words from a light-check answer, or null with nothing to say: { text, title }. Only a difference is ever said; what could not be read goes in the title and the panel, never as "no changes". Pure. */
 export function badgeView(light) {

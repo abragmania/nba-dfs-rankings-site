@@ -1,12 +1,12 @@
 // One team's figures from the separate minutes model (Adam's yes to question M-98, 4:36 PM 12-23), shared by the backtest (tools/minutes2_backtest.mjs) and the Player list's view-only
 // New min column (board-figure.js, Adam 4:48 PM 12-23, question M-100): starters by the rule, the bench by the learned model, the position layer when asked, then the fit to 240.
-import fs from "../../site/shim/fs.js?v=e20ab148afde";
-import path from "../../site/shim/path.js?v=e20ab148afde";
-import { manForm, starterMinutes, spotMinutes, spotsOf } from "./features.js?v=e20ab148afde";
-import { fitGbm } from "./gbm.js?v=e20ab148afde";
-import { needTilt } from "./predict.js?v=e20ab148afde";
-import { secondFigures } from "../../second-minutes.js?v=e20ab148afde";
-import { isMainSlate } from "../slate/slate-times.js?v=e20ab148afde";
+import fs from "../../site/shim/fs.js?v=6b33e77a20ac";
+import path from "../../site/shim/path.js?v=6b33e77a20ac";
+import { manForm, starterMinutes, spotMinutes, spotsOf } from "./features.js?v=6b33e77a20ac";
+import { fitGbm } from "./gbm.js?v=6b33e77a20ac";
+import { needTilt } from "./predict.js?v=6b33e77a20ac";
+import { secondFigures } from "../../second-minutes.js?v=6b33e77a20ac";
+import { isMainSlate } from "../slate/slate-times.js?v=6b33e77a20ac";
 
 export const MIN_TRAIN_ROWS = 200; // fewer bench rows than this before a night and no model is fitted for it
 

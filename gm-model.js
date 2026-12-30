@@ -2,12 +2,12 @@
 // he really plays. No projection, value or ownership anywhere; his salary is shown small beside his positions (Adam 6:35 PM 12-17); his DraftKings positions are a label alone. Everything is read as the board has it: tonight's minutes and roles are the board's, the
 // seats are the Console's own (console-tier.js seatsOf), Questionable is the board's current reading (the caller's), and the games missed and comebacks are counted from the boxes (slate/gm-route.js).
 // Pure: no page, clock or network. The sentences are gm-words.js, the markup gm-cards.js.
-import { isNum, outFor } from "./figures.js?v=e20ab148afde";
-import { pageChart, seatsOf } from "./console-tier.js?v=e20ab148afde";
-import { recentStarts, usuallyStarts } from "./board-marks.js?v=e20ab148afde";
-import { SAT_BY_ODDS } from "./q-odds.js?v=e20ab148afde";
-import { teamOrder } from "./bench-order.js?v=e20ab148afde";
-import { profileFromJson } from "./predictor-json.js?v=e20ab148afde";
+import { isNum, outFor } from "./figures.js?v=6b33e77a20ac";
+import { pageChart, seatsOf } from "./console-tier.js?v=6b33e77a20ac";
+import { recentStarts, usuallyStarts } from "./board-marks.js?v=6b33e77a20ac";
+import { SAT_BY_ODDS } from "./q-odds.js?v=6b33e77a20ac";
+import { teamOrder } from "./bench-order.js?v=6b33e77a20ac";
+import { profileFromJson } from "./predictor-json.js?v=6b33e77a20ac";
 
 export const SEATS = ["PG", "SG", "SF", "PF", "C"];
 /** How big a player he is: his usual minutes times his usual DraftKings points a minute, the cuts of sizes 1 (a star) to 4 (a role player); below the last he is not named when out. */

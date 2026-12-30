@@ -2,13 +2,13 @@
 // slim gold lines, the best other play as a big card and the rest as compact rows, then "N more"; a man Adam sits here is struck out at the column's foot. Pure strings, drawn by cash-view.js and
 // tested in node. Every man carries the same four buttons, Lock, Exclude, In and Out (cash-temp.js): they change this screen alone, so they never use the Player list's data-lock and data-excl,
 // which save. A name is fitted to its place on the page, never cut (fit-names.js reads data-fit).
-import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=e20ab148afde";
-import { isNum, valuePer1k } from "./figures.js?v=e20ab148afde";
-import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=e20ab148afde";
-import { floorPer1k } from "./floor.js?v=e20ab148afde";
-import { oddsLine, oddsHover } from "./q-odds.js?v=e20ab148afde";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=e20ab148afde";
-import { stepHtml } from "./min-step.js?v=e20ab148afde";
+import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=6b33e77a20ac";
+import { isNum, valuePer1k } from "./figures.js?v=6b33e77a20ac";
+import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=6b33e77a20ac";
+import { floorPer1k } from "./floor.js?v=6b33e77a20ac";
+import { oddsLine, oddsHover } from "./q-odds.js?v=6b33e77a20ac";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=6b33e77a20ac";
+import { stepHtml } from "./min-step.js?v=6b33e77a20ac";
 
 /** How many men a column shows under its locks before "N more": the big card and these many rows. With a stage above, one row fewer. */
 export const SHOWN = Object.freeze({ plain: 5, stage: 4 });
