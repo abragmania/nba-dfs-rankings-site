@@ -426,6 +426,22 @@
    "how": "pull: traded",
    "evidence": "2026-12-27-main: DraftKings Zeke Nnaji (LAC) joined Basketball-Reference's Zeke Nnaji (DEN, nnajize01) by the resolver's traded step",
    "at": "2026-12-27"
+  },
+  {
+   "bbr_id": "greendr01",
+   "names": [
+    "Draymond Green"
+   ],
+   "teams": [
+    "WAS"
+   ],
+   "box_teams": [
+    "WAS"
+   ],
+   "learned": true,
+   "how": "pull: traded",
+   "evidence": "2026-12-30-main: DraftKings Draymond Green (WAS) joined Basketball-Reference's Draymond Green (GSW, greendr01) by the resolver's traded step",
+   "at": "2026-12-30"
   }
  ],
  "open": [],
