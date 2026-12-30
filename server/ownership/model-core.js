@@ -5,8 +5,8 @@
 // The model: a conditional logit per slate (each man's share of the slate's 800% is a softmax of a linear score), fit by Newton's method on the multinomial log-loss with an L2 penalty
 // toward a prior (zero for the standalone model; TwoGun's own ownership, coefficient 1, for the correction model), its penalty chosen by an inner leave-one-night-out on the training
 // nights only. A man our feeds have Out at lock is predicted 0%. Every prediction is normalized to 800% with no man over 100%.
-import { nameKey } from "../lib/names.js?v=c5f6897b88ca";
-import { manOnTeam } from "../lib/on-team.js?v=c5f6897b88ca";
+import { nameKey } from "../lib/names.js?v=593ecc9f548e";
+import { manOnTeam } from "../lib/on-team.js?v=593ecc9f548e";
 import {
   EXTRA_FEATURES,
   extraFeatures,
@@ -16,11 +16,11 @@ import {
   teamFeatures,
   FORM_FEATURES,
   formFeatures,
-} from "./features.js?v=c5f6897b88ca";
-import { LEFT_OUT } from "./inputs.js?v=c5f6897b88ca";
-import { PAST_OWN_FEATURES, pastOwnFeatures } from "./past-own.js?v=c5f6897b88ca"; // sticky chalk and the chalky boom (Adam 10:49 AM 12-23, question O-17)
-import { riseRows, riseRule, riseLoss, addRise } from "./rises.js?v=c5f6897b88ca";
-import { zRange, clampRow, ceilingOf, ceilingFor, easeTop, easeEvenly } from "./guards.js?v=c5f6897b88ca"; // question O-7: the input clamp and the slate-size ceiling, each off unless the fit asks
+} from "./features.js?v=593ecc9f548e";
+import { LEFT_OUT } from "./inputs.js?v=593ecc9f548e";
+import { PAST_OWN_FEATURES, pastOwnFeatures } from "./past-own.js?v=593ecc9f548e"; // sticky chalk and the chalky boom (Adam 10:49 AM 12-23, question O-17)
+import { riseRows, riseRule, riseLoss, addRise } from "./rises.js?v=593ecc9f548e";
+import { zRange, clampRow, ceilingOf, ceilingFor, easeTop, easeEvenly } from "./guards.js?v=593ecc9f548e"; // question O-7: the input clamp and the slate-size ceiling, each off unless the fit asks
 
 export const TOTAL = 800; // 8 roster slots, each 100% of lineups
 export const CAP = 100;

@@ -4,16 +4,16 @@
 // (spots.json, by name), placeRows all of them, lineups the saved lineups (store.js readLineups), hold the names whose place was taken back.
 // placeWrites [{ name, lineupId }] is what the route writes to spots.json before the state. Naming entries never touches a lineup, and
 // putting a lineup in a name never touches which entries it has.
-import { gppNumber, planInOrder } from "../../assign-order.js?v=c5f6897b88ca";
-import { cleanSpotName } from "../../spot-name.js?v=c5f6897b88ca";
-import { assignLineup } from "./actions.js?v=c5f6897b88ca";
-import { manFor, spotModeOf } from "./board-excludes.js?v=c5f6897b88ca";
-import { confirmUpload, noteExport, waitingRows } from "./confirm-upload.js?v=c5f6897b88ca";
-import { heldNames } from "./draft.js?v=c5f6897b88ca";
-import { contextFor, frozenWhy, nameOf, outAlert, spotPins } from "./entry-state.js?v=c5f6897b88ca";
-import { exportAll, exportChanged, uploadFileName } from "./export.js?v=c5f6897b88ca";
-import { canGoIn, nameLineups, splitNames, swapLineups } from "./labels.js?v=c5f6897b88ca";
-import { landLateLocks, settleLateLocks } from "./late-locks.js?v=c5f6897b88ca";
+import { gppNumber, planInOrder } from "../../assign-order.js?v=593ecc9f548e";
+import { cleanSpotName } from "../../spot-name.js?v=593ecc9f548e";
+import { assignLineup } from "./actions.js?v=593ecc9f548e";
+import { manFor, spotModeOf } from "./board-excludes.js?v=593ecc9f548e";
+import { confirmUpload, noteExport, waitingRows } from "./confirm-upload.js?v=593ecc9f548e";
+import { heldNames } from "./draft.js?v=593ecc9f548e";
+import { contextFor, frozenWhy, nameOf, outAlert, spotPins } from "./entry-state.js?v=593ecc9f548e";
+import { exportAll, exportChanged, uploadFileName } from "./export.js?v=593ecc9f548e";
+import { canGoIn, nameLineups, splitNames, swapLineups } from "./labels.js?v=593ecc9f548e";
+import { landLateLocks, settleLateLocks } from "./late-locks.js?v=593ecc9f548e";
 import {
   dropRows,
   lineupOf,
@@ -23,10 +23,10 @@ import {
   spotEntries,
   spotNames,
   unsureRowsOf,
-} from "./maps.js?v=c5f6897b88ca";
-import { totalsOf } from "./reopt.js?v=c5f6897b88ca";
-import { manView, mapFp } from "./screen-model.js?v=c5f6897b88ca";
-import { applyOp, uploadText } from "./screen-ops.js?v=c5f6897b88ca";
+} from "./maps.js?v=593ecc9f548e";
+import { totalsOf } from "./reopt.js?v=593ecc9f548e";
+import { manView, mapFp } from "./screen-model.js?v=593ecc9f548e";
+import { applyOp, uploadText } from "./screen-ops.js?v=593ecc9f548e";
 
 const no = (saved, error) => ({ saved, error });
 const unique = (list) => [...new Set(list)];
@@ -414,7 +414,6 @@ export function pool(saved, body, { slate, nowMs }) {
       men: ctx.players.map((p) => ({
         ...manView(ctx, p.dk_id, [], mode),
         value: manFor(ctx, p.dk_id, mode)?.value ?? null,
-        status: p.injury_status ?? null,
         frozen: frozenWhy(p.dk_id, ctx),
       })),
     },

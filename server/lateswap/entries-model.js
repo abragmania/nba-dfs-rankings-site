@@ -1,17 +1,17 @@
 // What the Entries page draws, small enough for 150 names (the old screens' is screen-model.js). Pure: no fs, no clock. Nothing here decides:
 // the engine says what is changed, held and fixed. Lineups are lists of 8 DraftKings ids in slot order (PG SG SF PF C G F UTIL), and `men` holds
 // each man used anywhere in the answer once. The exact shape is in handoff/entries-page-job3-design-2026-12-30.md, "What job 3b built".
-import { inMode } from "../../mode-rows.js?v=c5f6897b88ca";
-import { marksNotesOf, spotModeOf } from "./board-excludes.js?v=c5f6897b88ca";
-import { waitingEntries } from "./confirm-upload.js?v=c5f6897b88ca";
-import { contextFor, entryBlocks, slotsDiffering, spotPins } from "./entry-state.js?v=c5f6897b88ca";
-import { heldNames } from "./draft.js?v=c5f6897b88ca";
-import { fileNow } from "./entries-ops.js?v=c5f6897b88ca";
-import { uploadFileName } from "./export.js?v=c5f6897b88ca";
-import { lineupOf, spotNames, unusableIn } from "./maps.js?v=c5f6897b88ca";
-import { totalsOf } from "./reopt.js?v=c5f6897b88ca";
-import { clockOf, fee, hashText, manView, mapFp, orderSpots, sourceOf } from "./screen-model.js?v=c5f6897b88ca";
-import { isCashContest } from "./shell.js?v=c5f6897b88ca";
+import { inMode } from "../../mode-rows.js?v=593ecc9f548e";
+import { marksNotesOf, spotModeOf } from "./board-excludes.js?v=593ecc9f548e";
+import { waitingEntries } from "./confirm-upload.js?v=593ecc9f548e";
+import { contextFor, entryBlocks, slotsDiffering, spotPins } from "./entry-state.js?v=593ecc9f548e";
+import { heldNames } from "./draft.js?v=593ecc9f548e";
+import { fileNow } from "./entries-ops.js?v=593ecc9f548e";
+import { uploadFileName } from "./export.js?v=593ecc9f548e";
+import { lineupOf, spotNames, unusableIn } from "./maps.js?v=593ecc9f548e";
+import { totalsOf } from "./reopt.js?v=593ecc9f548e";
+import { clockOf, fee, hashText, manView, mapFp, orderSpots, sourceOf } from "./screen-model.js?v=593ecc9f548e";
+import { isCashContest } from "./shell.js?v=593ecc9f548e";
 
 /** Why a place's saved lineup is not in its name yet, one sentence. p: one of syncSpots' pending. */
 function placeWhy(p) {
@@ -32,8 +32,7 @@ function menUsed(ctx, entries) {
     add(id, mode) {
       if (id == null) return;
       if (!men[id]) {
-        const row = manView(ctx, id, entries, "GPP");
-        men[id] = row.missing ? row : { ...row, status: ctx.man(id)?.injury_status ?? null };
+        men[id] = manView(ctx, id, entries, "GPP");
       }
       if (mode !== "Cash" || men[id].cash || men[id].missing || !inMode(ctx.man(id), "Cash")) return;
       const { proj, floor, own } = manView(ctx, id, entries, "Cash");
