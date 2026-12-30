@@ -1,9 +1,9 @@
 // The News column right of the Player list's filter rows (Adam picked mock-up A, 12-24): the slate's change log as short lines, newest first (news-lines.js),
 // read with the Log tab's GET at a slate load and after each new pull. It also moves Full screen and Columns to the second row, which the column's layout
 // needs. The phone view has its own strip of the same lines, made here and placed by phone.js. The app and the public site alike. Read only.
-import { esc, logo } from "./board-util.js?v=43091dec631d";
-import { starterChipHtml } from "./board-marks.js?v=43091dec631d";
-import { newsLines, shortName } from "./news-lines.js?v=43091dec631d";
+import { esc, logo } from "./board-util.js?v=68d30c13e618";
+import { starterChipHtml } from "./board-marks.js?v=68d30c13e618";
+import { newsLines, shortName } from "./news-lines.js?v=68d30c13e618";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const tone = (to) => (to === "Out" ? "nw-out" : to === "In" ? "nw-in" : "nw-oth");
@@ -46,9 +46,11 @@ export function lineHtml(l, chipOf = () => null) {
     ),
   );
   const moved = [
-    ...l.men.filter((m) => !m.to).map((m) => ({ min: m.min, html: who(m) + markHtml(m, l, chipOf) + moveBy(m.min) })),
-    ...l.fallout.map((f) => ({ min: f.min, html: esc(f.name) + moveBy(f.min) })),
-  ].sort((a, b) => Math.abs(b.min) - Math.abs(a.min)); // the biggest move first, so a cut line loses the smallest; "min" is said once, after the last
+    ...l.men
+      .filter((m) => !m.to)
+      .map((m) => ({ role: m.role === "starts", min: m.min, html: who(m) + markHtml(m, l, chipOf) + moveBy(m.min) })),
+    ...l.fallout.map((f) => ({ role: false, min: f.min, html: esc(f.name) + moveBy(f.min) })),
+  ].sort((a, b) => b.role - a.role || Math.abs(b.min) - Math.abs(a.min)); // new starters first, then the biggest move, so a cut line loses the least; "min" is said once, after the last
   const head = status.join(", "),
     fx = moved.length
       ? `<span class="nw-fx">${head ? ' <span class="nw-mu">→</span> ' : ""}${group(

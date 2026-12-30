@@ -10,14 +10,14 @@
 //   confirming the question is open; variance: what he typed, null for his own setting; rulesOpen
 //   done       after Confirm: { was: name -> the lineup it had, men: the payload's as he confirmed, taken: name -> the men he took out of it, names,
 //              foot: [what is only good to know] }
-import { esc } from "./lsw-common.js?v=43091dec631d";
-import { ICON, logo } from "./board-util.js?v=43091dec631d";
-import { shortName } from "./card-row.js?v=43091dec631d";
-import { cardHtml, kindOf } from "./entries-cards.js?v=43091dec631d";
-import { noteHtml, notesAt } from "./entries-notes.js?v=43091dec631d";
-import { cashInGpp, heldWhy, playsOf, plural } from "./entries-plan.js?v=43091dec631d";
-import { ruleSentence } from "./logic-screen.js?v=43091dec631d";
-import { ruleWords } from "./own-rules.js?v=43091dec631d";
+import { esc } from "./lsw-common.js?v=68d30c13e618";
+import { ICON, logo } from "./board-util.js?v=68d30c13e618";
+import { shortName } from "./card-row.js?v=68d30c13e618";
+import { cardHtml, kindOf } from "./entries-cards.js?v=68d30c13e618";
+import { noteHtml, notesAt } from "./entries-notes.js?v=68d30c13e618";
+import { cashInGpp, heldWhy, playsOf, plural } from "./entries-plan.js?v=68d30c13e618";
+import { ruleSentence } from "./logic-screen.js?v=68d30c13e618";
+import { ruleWords } from "./own-rules.js?v=68d30c13e618";
 
 export const FIVE = 5; // the lineups one press of See 5 asks for
 const CHIPS = 9; // the men taken out that their line names before "and 2 more"

@@ -1,7 +1,7 @@
 // The server's shared request helpers: the answer writers, the body readers and the per-slate route start (name check, method,
 // origin and JSON-only guard on a POST, slate read). Moved out of server/server.js unchanged (file split, 11-17); one copy.
-import { refuseNonJsonPost } from "../lib/origin.js?v=43091dec631d";
-import { SLATE_NAME, readSlate } from "./store.js?v=43091dec631d";
+import { refuseNonJsonPost } from "../lib/origin.js?v=68d30c13e618";
+import { SLATE_NAME, readSlate } from "./store.js?v=68d30c13e618";
 
 export const MAX_BODY = 64 * 1024;
 
