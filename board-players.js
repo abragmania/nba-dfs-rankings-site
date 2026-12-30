@@ -1,10 +1,10 @@
 // The board page's player apply and edit helpers: the override key, the apply of players, the self-check refresh and the row minute step, moved out of board.js.
-import { stepMinutes } from "./min-step.js?v=512d7f8b3916";
-import { takeAnswer, overrideKey } from "./slate-refresh.js?v=512d7f8b3916";
-import { loadSlate, renderSources } from "./board-load.js?v=512d7f8b3916";
-import { renderRows } from "./board-render.js?v=512d7f8b3916";
-import { renderPick } from "./board-chips.js?v=512d7f8b3916";
-import { S, toast, api, saves, boardMarks, lineupBar } from "./board.js?v=512d7f8b3916";
+import { stepMinutes } from "./min-step.js?v=8063b9fa2c91";
+import { takeAnswer, overrideKey } from "./slate-refresh.js?v=8063b9fa2c91";
+import { loadSlate, renderSources } from "./board-load.js?v=8063b9fa2c91";
+import { renderRows } from "./board-render.js?v=8063b9fa2c91";
+import { renderPick } from "./board-chips.js?v=8063b9fa2c91";
+import { S, toast, api, saves, boardMarks, lineupBar } from "./board.js?v=8063b9fa2c91";
 
 /** The figures a build scores from Adam's overrides, as one string: the panel compares it before and after a build to say
  *  "built before your last projection or ownership change" (stars leave it unchanged). */
@@ -53,13 +53,18 @@ let checkDue = false;
 function refreshCheck() {
   checkDue = Boolean(S.slate?.board_check);
 }
-/** Details opened: the check is asked again when his changes have made the one on show old. On the site too, whose slate carries the check run in the browser (site-src/shim/site-data.js). */
+/**
+ * Details opened: the check is asked again when his changes have made the one on show old, or when the slate came with one from before the newest pull or change (its `old`); a newer one already under way
+ * is waited for, not asked for twice (its `since`). On the site too, whose slate carries the check run in the browser (site-src/shim/site-data.js).
+ */
 async function askCheck() {
-  if (!checkDue || !S.slate?.board_check) return;
+  const was = S.slate?.board_check;
+  if (!was || (!checkDue && !was.old)) return;
+  const since = !checkDue && was.old?.since ? `?since=${was.old.since}` : "";
   checkDue = false;
   const name = S.name;
   try {
-    const bc = await api(`/api/board-check/${encodeURIComponent(name)}`);
+    const bc = await api(`/api/board-check/${encodeURIComponent(name)}${since}`);
     if (name === S.name && S.slate) {
       S.slate = { ...S.slate, board_check: bc };
       renderSources();

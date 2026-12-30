@@ -2,9 +2,9 @@
 // tonight's: a fill-in who starts tonight keeps his bench number, and a hurt man is in it. Nothing in the minutes reads it.
 // A man with no game this season has no profile entry and goes by last season's figures (`last`, predictorPart's `no_profile`); with none he has no number, never a number off a zero.
 // Pure, no file or environment reads (the page can load this file); tests/bench_claims.test.mjs, tests/bench_order.test.mjs.
-import { STARTER_SHARE, byDrags } from "./rotation-tonight.js?v=512d7f8b3916";
-import { usualMinutes } from "./predictor-core.js?v=512d7f8b3916";
-import { FIVE } from "./minutes-rules.js?v=512d7f8b3916";
+import { STARTER_SHARE, byDrags } from "./rotation-tonight.js?v=8063b9fa2c91";
+import { usualMinutes } from "./predictor-core.js?v=8063b9fa2c91";
+import { FIVE } from "./minutes-rules.js?v=8063b9fa2c91";
 
 /** A man keeps his place among the usual five through this many team games missed in a row (server/minutes/usual-role.js, which reads it from here). */
 export const GONE = 20;

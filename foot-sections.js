@@ -1,10 +1,10 @@
 // The pull dropdown's background sections (Adam 10:00 AM 12-01, his yes to the draft): Sources, Board checks, Box scores, Site build, Notes. Each is one line with a green or amber
 // dot until tapped (G64: explanations and counts leave the main view; G62: every count and every reason is still here, none dropped). Pure (tested in node, tests/foot_dropdown.test.mjs);
 // pull-now.js draws them and board.js hands in the facts. A section: { key, name, amber, summary, rows: [{ k, v, bad, small }] }.
-import { checkFootLines, failCounts, hisPoolLines, outPoolCountLine } from "./board-check-foot.js?v=512d7f8b3916";
-import { isWarning } from "./foot-notes.js?v=512d7f8b3916";
-import { esc, warningText } from "./board-util.js?v=512d7f8b3916";
-import { isNum, outFor } from "./figures.js?v=512d7f8b3916";
+import { checkFootLines, failCounts, hisPoolLines, oldCheckWords, outPoolCountLine } from "./board-check-foot.js?v=8063b9fa2c91";
+import { isWarning } from "./foot-notes.js?v=8063b9fa2c91";
+import { esc, warningText } from "./board-util.js?v=8063b9fa2c91";
+import { isNum, outFor } from "./figures.js?v=8063b9fa2c91";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const section = (key, name, amber, summary, rows) => ({ key, name, amber: Boolean(amber), summary, rows });
@@ -64,6 +64,8 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
   const looks = lines.filter((l) => l.cls === "note").length,
     rate = Boolean(check.rate_flag),
     amber = Boolean(check.problem) || fails > 0 || conflicts > 0 || pool > 0 || rate || slateLines.length > 0; // rate: the DK/min watch flagged (Adam 2:59 PM 12-09)
+  const old = oldCheckWords(check), // said in the section's one line, so it is read without opening it
+    none = hasBc && check.men == null && old !== ""; // no check has finished yet: never "no failures"
   const summary = check.problem
     ? "the self-check could not run"
     : amber
@@ -77,9 +79,11 @@ export function boardChecksSection(bc, hisPool, { site = false, outPool = null, 
         ]
           .filter(Boolean)
           .join(" · ")
-      : `no failures${looks ? ` · ${looks} to look at` : ""}`; // plain and short, the lines stay shut under it (Adam 12-14)
+      : none
+        ? ""
+        : `no failures${looks ? ` · ${looks} to look at` : ""}`; // plain and short, the lines stay shut under it (Adam 12-14)
   const untagged = lines.filter((l) => l.kind !== "problem" && l.kind !== "info").length; // a line with no kind counts as info, and is counted here (G62)
-  const said = untagged ? `${summary} · ${untagged} untagged` : summary;
+  const said = [summary, untagged ? `${untagged} untagged` : "", old].filter(Boolean).join(" · ");
   return {
     ...section(
       "checks",

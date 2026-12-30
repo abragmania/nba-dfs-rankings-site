@@ -1,12 +1,23 @@
 // The board self-check at the foot of the Player list page (G65, G64): never in the main view. All clear is one quiet line; a failure is one plain line each, a conflict between sources its own named line.
 // What could not be checked or was left out (the note lines) stays in the API answer, never on the page (Adam 11-19). Pure strings (tested in node); board.js owns the element. The answer is slate.board_check (server/slate/board-check.js).
-import { esc, isoToEastern } from "./board-util.js?v=512d7f8b3916";
+import { esc, isoToEastern } from "./board-util.js?v=8063b9fa2c91";
 
 /** The self-check's failures told apart: { figures (do not follow from their inputs), names (men of a source not matched to the right man: board-check.js player_names) }. A name is no figure, so it never reads as one. Pure. */
 export function failCounts(bc) {
   const all = bc?.failure_lines?.length ?? 0,
     names = Math.min(all, (bc?.failures ?? []).filter((f) => f?.check === "player_names").length);
   return { figures: all - names, names };
+}
+
+/** When the check on show is from before the newest pull or change (`old`, server/slate/board-check-run.js): that, in a few words; "" for one that is up to date. Pure. */
+export function oldCheckWords(bc) {
+  const old = bc?.old;
+  if (!old) return "";
+  if (bc.men == null) return old.running ? "the first check is running" : bc.problem ? "" : "not checked yet";
+  const pulled = isoToEastern(old.pull ?? ""),
+    from = `from before ${pulled ? `the ${pulled} pull` : "the newest change"}`;
+  if (old.failed) return `${from}; the new one could not run`; // its reason is a line of the section
+  return old.running ? `${from}; a new one is running` : from;
 }
 
 /** The foot's lines: [{ cls ("ok" | "head" | "info" | "bad" | "conflict" | "note"), text }]. Empty when the server gave no answer (the public site). */
@@ -16,6 +27,9 @@ export function checkFootLines(bc) {
   // the DK/min watch under it (Adam 2:59 PM 12-09: the league factors and the trailing bias, so a drift never goes unseen), a bad line when it is flagged
   // kind (Adam 12-14, the Problems block): "problem" or "info", set here at the source of each line, never read back from its words; a line with no kind counts as info and is counted as untagged
   const minutes = [
+    ...(bc.old?.failed && !bc.problem
+      ? [{ cls: "info", kind: "info", text: `The newest self-check could not run: ${bc.old.failed}` }]
+      : []),
     ...(typeof bc.minutes_line === "string" && bc.minutes_line
       ? [{ cls: "info", kind: "info", text: bc.minutes_line }]
       : []),
@@ -26,6 +40,7 @@ export function checkFootLines(bc) {
   const depthProblems = (bc.depth_problem_lines ?? []).map((text) => ({ cls: "bad", kind: "problem", text }));
   if (bc.problem)
     return [{ cls: "bad", kind: "problem", text: `Board self-check: ${bc.problem}` }, ...minutes, ...depthProblems];
+  if (bc.men == null && bc.old) return []; // no check has finished yet: oldCheckWords says so
   const time = isoToEastern(bc.checked_at ?? "") ?? "time unknown";
   const fails = bc.failure_lines ?? [],
     conflicts = bc.conflict_lines ?? [],
