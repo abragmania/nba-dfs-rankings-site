@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=99a4bf66b2f6";
+import { keyOf, adjText } from "./console-engine.js?v=68bba914020c";
 import {
   calc,
   canonRecord,
@@ -13,17 +13,17 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=99a4bf66b2f6";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=99a4bf66b2f6";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=99a4bf66b2f6";
-import { FN, fmtv } from "./console-cmd.js?v=99a4bf66b2f6";
-import { COLS } from "./console-render.js?v=99a4bf66b2f6";
-import { PIN_MAX } from "./override-limits.js?v=99a4bf66b2f6";
-import { EMPTY_RECORD } from "./figures.js?v=99a4bf66b2f6";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=99a4bf66b2f6";
-import { addMove, dropMove } from "./depth-cols.js?v=99a4bf66b2f6";
-import { layCharts } from "./depth-lay.js?v=99a4bf66b2f6";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=99a4bf66b2f6";
+} from "./console-model.js?v=68bba914020c";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=68bba914020c";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=68bba914020c";
+import { FN, fmtv } from "./console-cmd.js?v=68bba914020c";
+import { COLS } from "./console-render.js?v=68bba914020c";
+import { PIN_MAX } from "./override-limits.js?v=68bba914020c";
+import { EMPTY_RECORD } from "./figures.js?v=68bba914020c";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=68bba914020c";
+import { addMove, dropMove } from "./depth-cols.js?v=68bba914020c";
+import { layCharts } from "./depth-lay.js?v=68bba914020c";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=68bba914020c";
 export {
   setNews,
   undoNews,
@@ -47,7 +47,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=99a4bf66b2f6";
+} from "./console-edits.js?v=68bba914020c";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());

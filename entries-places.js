@@ -1,10 +1,10 @@
 // The Entries page's two panels and the lineup beside them, as HTML. Panel 1 says which contests each name plays and never moves a lineup;
 // panel 2 says which lineup each name has and never moves an entry. ui is the page's own state (entries-main.js E). Every button carries
 // data-a, what it does (entries-acts.js), and data-v, what it does it to.
-import { esc } from "./lsw-common.js?v=99a4bf66b2f6";
-import { gppNumber } from "./assign-order.js?v=99a4bf66b2f6";
-import { isCashSpot } from "./spot-name.js?v=99a4bf66b2f6";
-import { cardHtml, kindOf as kind, num } from "./entries-cards.js?v=99a4bf66b2f6";
+import { esc } from "./lsw-common.js?v=68bba914020c";
+import { gppNumber } from "./assign-order.js?v=68bba914020c";
+import { isCashSpot } from "./spot-name.js?v=68bba914020c";
+import { cardHtml, kindOf as kind, num } from "./entries-cards.js?v=68bba914020c";
 import {
   cash,
   cashInGpp,
@@ -16,8 +16,8 @@ import {
   priceGroups,
   sameMen,
   shortNames,
-} from "./entries-plan.js?v=99a4bf66b2f6";
-import { noteHtml, notesAt } from "./entries-notes.js?v=99a4bf66b2f6";
+} from "./entries-plan.js?v=68bba914020c";
+import { noteHtml, notesAt } from "./entries-notes.js?v=68bba914020c";
 
 const WIDE = 10; // a contest with more entries than this has them under its name, across the panel
 const PICK = 5; // the GPP names shown at once to choose from
@@ -76,14 +76,13 @@ export function contestsPanel(M, ui, next) {
     left = c.noName + inCash.size;
   // one is lit: the contest with the most entries of those still waiting for names
   const waits = contests.filter((x) => !x.cash && x.entries.length > 1 && x.entries.some(isOpen)),
-    largest = waits.reduce((a, b) => (b.entries.length > a.entries.length ? b : a), waits[0]),
-    every = waits.length > 1; // more than one still waits: one press numbers them all
-  return `<section class="en-panel en-one"><header>${step(1, "Which contests each one plays", next === "names", !left, `${c.entries - left} of ${c.entries}`)}${contests.length > 1 ? `<button class="en-btn${every ? " go" : " ol"}" data-a="everyone" title="Every GPP contest from GPP #1 up, one name an entry; cash contests to Cash. Undo takes it back.">Number every contest</button>` : ""}${ui.undo ? `<button class="en-btn" data-a="undo">Undo</button>` : ""}</header>
+    largest = waits.reduce((a, b) => (b.entries.length > a.entries.length ? b : a), waits[0]);
+  return `<section class="en-panel en-one"><header>${step(1, "Which contests each one plays", next === "names", !left, `${c.entries - left} of ${c.entries}`)}${ui.undo ? `<button class="en-btn" data-a="undo">Undo</button>` : ""}</header>
 ${notesAt(M, ui, "names").map(noteHtml).join("")}${inCash.size ? `<p class="en-twins">${plural(inCash.size, "GPP entry has", "GPP entries have")} your Cash lineup in the DraftKings file. Give ${inCash.size === 1 ? "it a GPP name" : "them GPP names"}.</p>` : ""}${pickerHtml(M, ui)}
 <div class="en-cons">${priceGroups(contests)
     .map((g) => {
       const to = g.key === "cash" ? "Cash" : ui.chosen; // the cash contests are only ever filled with Cash at one press
-      return `<button class="en-group" data-a="group" data-v="${g.key}" title="Give every entry here ${esc(to)}">${g.title}<span>all to ${esc(to)}</span></button>${g.contests.map((x) => contestHtml(x, short, ui.chosen, isOpen, !every && x.key === largest?.key)).join("")}`;
+      return `<button class="en-group" data-a="group" data-v="${g.key}" title="Give every entry here ${esc(to)}">${g.title}<span>all to ${esc(to)}</span></button>${g.contests.map((x) => contestHtml(x, short, ui.chosen, isOpen, x.key === largest?.key)).join("")}`;
     })
     .join("")}</div></section>`;
 }

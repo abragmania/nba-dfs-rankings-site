@@ -8,17 +8,17 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=99a4bf66b2f6";
-import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=99a4bf66b2f6";
-import { shortDay, absenceSpan } from "./absence-view.js?v=99a4bf66b2f6";
-import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=99a4bf66b2f6";
-import { wireChart } from "./card-chart.js?v=99a4bf66b2f6";
-import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=99a4bf66b2f6";
-import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=99a4bf66b2f6";
-import { stripInfoHtml } from "./card-strip.js?v=99a4bf66b2f6";
-import { bioHtml } from "./card-bio.js?v=99a4bf66b2f6";
-import { cutHtml } from "./cash-cards.js?v=99a4bf66b2f6";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=99a4bf66b2f6";
+import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=68bba914020c";
+import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=68bba914020c";
+import { shortDay, absenceSpan } from "./absence-view.js?v=68bba914020c";
+import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=68bba914020c";
+import { wireChart } from "./card-chart.js?v=68bba914020c";
+import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=68bba914020c";
+import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=68bba914020c";
+import { stripInfoHtml } from "./card-strip.js?v=68bba914020c";
+import { bioHtml } from "./card-bio.js?v=68bba914020c";
+import { cutHtml } from "./cash-cards.js?v=68bba914020c";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=68bba914020c";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {

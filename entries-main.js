@@ -2,20 +2,20 @@
 // asks the server (lateswap?page=entries, server/slate/entries-route.js), draws the header strip and the view under it, and opens and closes
 // the page. The two panels are entries-places.js, the presses entries-acts.js, the messages entries-notes.js, the sums entries-plan.js,
 // the new lineups entries-reopt.js and their presses entries-reopt-acts.js.
-import { esc, replyVerdict } from "./lsw-common.js?v=99a4bf66b2f6";
-import { keepFocus } from "./board-util.js?v=99a4bf66b2f6";
-import { loadSavedNames, namesOf, savedLetterOf } from "./saved-panel.js?v=99a4bf66b2f6";
-import { brightOf, cash, countdown, countsOf, downloadLabel, fileSign, firstView, plural } from "./entries-plan.js?v=99a4bf66b2f6";
-import { contestsPanel, lineupsPanel, sideHtml } from "./entries-places.js?v=99a4bf66b2f6";
-import { listView, menHtml, outLineHtml, switchHtml } from "./entries-list.js?v=99a4bf66b2f6";
-import { changedView, rollsBright, rollsView, runWords, takeOutMenHtml } from "./entries-reopt.js?v=99a4bf66b2f6";
-import { landed } from "./entries-reopt-acts.js?v=99a4bf66b2f6";
-import { oneBright, oneView, poolRowsHtml } from "./entries-one.js?v=99a4bf66b2f6";
-import { freshPool } from "./entries-one-acts.js?v=99a4bf66b2f6";
-import { loadRaw, logicKey, refillState } from "./settings-panel.js?v=99a4bf66b2f6";
-import { noteHtml, notesAt } from "./entries-notes.js?v=99a4bf66b2f6";
-import { onAct, openText } from "./entries-acts.js?v=99a4bf66b2f6";
-import { patch } from "./entries-patch.js?v=99a4bf66b2f6";
+import { esc, replyVerdict } from "./lsw-common.js?v=68bba914020c";
+import { keepFocus } from "./board-util.js?v=68bba914020c";
+import { loadSavedNames, namesOf, savedLetterOf } from "./saved-panel.js?v=68bba914020c";
+import { brightOf, cash, countdown, countsOf, downloadLabel, fileSign, firstView, plural } from "./entries-plan.js?v=68bba914020c";
+import { contestsPanel, lineupsPanel, sideHtml } from "./entries-places.js?v=68bba914020c";
+import { listView, menHtml, outLineHtml, switchHtml } from "./entries-list.js?v=68bba914020c";
+import { changedView, rollsBright, rollsView, runWords, takeOutMenHtml } from "./entries-reopt.js?v=68bba914020c";
+import { landed } from "./entries-reopt-acts.js?v=68bba914020c";
+import { oneBright, oneView, poolRowsHtml } from "./entries-one.js?v=68bba914020c";
+import { freshPool } from "./entries-one-acts.js?v=68bba914020c";
+import { loadRaw, logicKey, refillState } from "./settings-panel.js?v=68bba914020c";
+import { noteHtml, notesAt } from "./entries-notes.js?v=68bba914020c";
+import { onAct, openText } from "./entries-acts.js?v=68bba914020c";
+import { patch } from "./entries-patch.js?v=68bba914020c";
 
 const POLL_MS = 20000;
 const RUN_MS = 500; // how often a roll under way is asked how far it is
@@ -62,11 +62,8 @@ const fresh = (slate = null, was = {}) => ({
   view: null, // null until there is a file: firstView then says which
   through: was.through === true, // a file of this slate has gone through
   kept: new Set(was.cash), // the GPP entries he put in Cash himself
-  filter: [], // the list: the men its lineups are filtered by, with or without (entries-plan.js)
-  words: null, // the list: the label, or the typed words, its lineups are filtered by
+  man: null, // the list: the man its lineups are filtered by
   sel: new Set(), // the list: the names selected
-  anchor: null, // the list: the card clicked last, where a Shift-click's run starts
-  shift: false, // Shift was held at the press
   find: "", // the list: what is typed in Find a man
   finding: false, // the list: the men to choose from are showing
   looking: null, // panel 2: the name clicked there, whose lineup shows at the side
@@ -310,7 +307,6 @@ export function draw(always = false) {
     dirty = true;
     return;
   }
-  ui(); // the filter reads the saved lineups through the helpers
   if (E.M) {
     E.view ??= firstView(E.M, E.through);
     if (E.view === "rolls" && !E.M.draft) E.view = "list"; // discarded or confirmed, here or in another window
@@ -325,6 +321,7 @@ export function draw(always = false) {
       : E.view === "one"
         ? oneBright(E.M, E)
         : brightOf(E.M, { ...E, sent: E.sent == null || E.sent === fileSign(E.M) });
+  ui();
   const html = E.M
     ? `${E.view === "rolls" || E.view === "one" ? "" : stripHtml(E.M, next)}${VIEWS[E.view](E.M, E, next)}${E.M.marksNotes.length ? `<div class="en-foot">${E.M.marksNotes.map((n) => `<div>${esc(n)}</div>`).join("")}</div>` : ""}`
     : emptyHtml();
@@ -503,12 +500,8 @@ export function mountEntries(given) {
     const el = e.target.closest("[data-a]");
     if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
     if (el.classList.contains("en-card") && e.target.closest("[data-dk-id]")) return; // a man's name opens his player card and selects nothing
-    E.shift = e.shiftKey;
     if (el.dataset.a === "file") input.click();
     else onAct(el, E);
-  });
-  root.addEventListener("mousedown", (e) => {
-    if (e.shiftKey && e.target.closest(".en-card.pick")) e.preventDefault(); // Shift-click picks a run of cards, never the page's text
   });
   root.addEventListener("focusin", (e) => {
     if (e.target.dataset.find && !E.finding) drawMen(true);
@@ -526,11 +519,7 @@ export function mountEntries(given) {
   root.addEventListener("keydown", (e) => {
     if (!e.target.dataset.find) return;
     if (e.key === "Escape") drawMen(false);
-    if (e.key === "Enter") {
-      const first = $("enMen")?.querySelector("[data-a]");
-      if (first) e.target.blur(); // the box stays on the page: left focused it would open over the cards again
-      first?.click();
-    }
+    if (e.key === "Enter") $("enMen")?.querySelector("[data-a]")?.click();
   });
   document.addEventListener("keydown", (e) => {
     if (!open || e.key !== "Escape" || !(E.confirming || E.rulesOpen)) return;

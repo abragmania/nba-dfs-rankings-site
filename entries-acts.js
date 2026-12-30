@@ -1,9 +1,8 @@
 // What each press on the Entries page does (the buttons' data-a). act (entries-main.js) sends one op after another and says the answer beside
 // the button; choosing a name, paging and closing a message are the page's own and ask the server nothing.
-import { act, draw, keep, load, setView } from "./entries-main.js?v=99a4bf66b2f6";
-import { gppNumber } from "./assign-order.js?v=99a4bf66b2f6";
-import { isCashSpot } from "./spot-name.js?v=99a4bf66b2f6";
-import { nextPick } from "./lineups-tab.js?v=99a4bf66b2f6";
+import { act, draw, keep, load, setView } from "./entries-main.js?v=68bba914020c";
+import { gppNumber } from "./assign-order.js?v=68bba914020c";
+import { isCashSpot } from "./spot-name.js?v=68bba914020c";
 import {
   cashInGpp,
   countsOf,
@@ -18,11 +17,10 @@ import {
   reoptOp,
   selection,
   spread,
-  spreadAll,
-} from "./entries-plan.js?v=99a4bf66b2f6";
-import { onSite } from "./site-ro.js?v=99a4bf66b2f6";
-import { ROLL_ACTS, freshRolls, rollAll } from "./entries-reopt-acts.js?v=99a4bf66b2f6";
-import { ONE_ACTS } from "./entries-one-acts.js?v=99a4bf66b2f6";
+} from "./entries-plan.js?v=68bba914020c";
+import { onSite } from "./site-ro.js?v=68bba914020c";
+import { ROLL_ACTS, freshRolls, rollAll } from "./entries-reopt-acts.js?v=68bba914020c";
+import { ONE_ACTS } from "./entries-one-acts.js?v=68bba914020c";
 
 function saveFile(text, name) {
   const a = document.createElement("a");
@@ -83,25 +81,13 @@ function name(E, el, pairs) {
   );
 }
 
-/** Changes what the list is filtered by and shows it. What was selected is let go, so nothing unseen is ever re-optimized. */
-function filterBy(E, filter, words = E.words) {
-  E.filter = filter;
-  E.words = words;
+/** Shows the lineups that hold a man (null: all of them). What was selected is let go, so nothing unseen is ever re-optimized. */
+function filterBy(E, man) {
+  E.man = man;
   E.find = "";
   E.sel.clear();
-  E.anchor = null;
   delete E.notes.list;
   setView("list");
-}
-
-const without = (E, id) => E.filter.filter((f) => f.id !== id);
-const manAs = (E, id, how) => ({ id, how, name: E.M.men[id]?.name });
-
-/** A With chip's switch. It changes no lineup on show, so the selection stays. */
-function takeOrKeep(E, id, take) {
-  E.filter = E.filter.map((f) => (f.id === id ? { ...f, take } : f));
-  delete E.notes.list;
-  draw(true);
 }
 
 /** Sends the selected lineups to be re-optimized, opens the view that shows them and starts the first roll. replace: the draft waiting now is let go. */
@@ -110,7 +96,7 @@ function reoptimize(E, el, replace) {
     el,
     "list",
     () => {
-      const op = reoptOp(E.M, E, E.sel);
+      const op = reoptOp(E.M, E.man, E.sel);
       return op.names.length ? { ...op, replace } : null;
     },
     (j) => {
@@ -181,32 +167,20 @@ export function download(E, el) {
 
 const ACTS = {
   view: (E, el) => setView(el.dataset.v),
-  man: (E, el) => filterBy(E, [...without(E, el.dataset.v), manAs(E, el.dataset.v, "with")]),
-  without: (E, el) => filterBy(E, [...without(E, el.dataset.v), manAs(E, el.dataset.v, "without")]),
-  only: (E, el) => filterBy(E, [manAs(E, el.dataset.v, "with")], null), // the Out line: that one man alone
-  unman: (E, el) => filterBy(E, without(E, el.dataset.v)),
-  keepman: (E, el) => takeOrKeep(E, el.dataset.v, false),
-  takeman: (E, el) => takeOrKeep(E, el.dataset.v, true),
-  tag: (E, el) => filterBy(E, E.filter, { kind: "tag", text: el.dataset.v }),
-  word: (E, el) => filterBy(E, E.filter, { kind: "find", text: el.dataset.v }),
-  unword: (E) => filterBy(E, E.filter, null),
+  man: (E, el) => filterBy(E, el.dataset.v),
+  unman: (E) => filterBy(E, null),
   pick(E, el) {
     const n = E.M.names.find((x) => x.name === el.dataset.v),
       why = heldWhy(n),
       at = `card:${n.name}`;
     if (why && !E.notes[at]) E.notes[at] = { kind: "warn", lines: [why] };
     else delete E.notes[at];
-    if (!why) {
-      const free = selection(E.M, E, E.sel).free.map((x) => x.name),
-        next = nextPick(E.sel, n.name, free, { shift: E.shift, anchor: E.anchor });
-      E.sel = new Set(next.sel);
-      E.anchor = next.anchor;
-    }
+    if (!why && !E.sel.delete(n.name)) E.sel.add(n.name);
     delete E.notes.list;
     draw(true);
   },
   all(E) {
-    const { free, picked } = selection(E.M, E, E.sel);
+    const { free, picked } = selection(E.M, E.man, E.sel);
     E.sel = new Set(picked.length === free.length ? [] : free.map((n) => n.name));
     delete E.notes.list;
     draw(true);
@@ -214,7 +188,7 @@ const ACTS = {
   reopt(E, el) {
     const d = E.M.draft;
     if (!d || isUntouched(E.M)) return reoptimize(E, el, d != null);
-    const n = selection(E.M, E, E.sel).picked.length;
+    const n = selection(E.M, E.man, E.sel).picked.length;
     E.notes.list = {
       kind: "warn",
       lines: [
@@ -264,9 +238,6 @@ const ACTS = {
     name(E, el, () =>
       entriesIn(priceGroups(E.M.contests).find((g) => g.key === el.dataset.v).contests).map((e) => [e.entryId, want]),
     );
-  },
-  everyone(E, el) {
-    name(E, el, () => spreadAll(E.M.contests));
   },
   spread(E, el) {
     name(E, el, () => spread(contestOf(E, el.dataset.v), Number(el.dataset.n)));

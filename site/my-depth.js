@@ -1,7 +1,7 @@
 // A visitor's own drags on the Console's depth chart, on the public site (my-minutes.js keeps them and works the team again). In the app the whole list of moves is saved on the standing chart and the engine
 // works the team from it; here only his difference from the published list is kept, and it is laid on the team's inputs by the Console's own code (server/board/depth-lay.js layDepth, whose head names what
 // is not read again).
-import { sameMove } from "../depth-cols.js?v=99a4bf66b2f6";
+import { sameMove } from "../depth-cols.js?v=68bba914020c";
 
 /** What to keep after a send: the moves of `next` (his whole list) that are not as published. A man dragged back by Undo follows the published chart again. Pure. */
 export function diffMoves(next, published) {

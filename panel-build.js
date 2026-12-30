@@ -1,16 +1,16 @@
 // The optimizer panel's Build: the ready check, the build, the end notice and the late-swap build, moved out of panel.js.
-import { lsBuild } from "./lateswap-run.js?v=99a4bf66b2f6";
-import { readSettings, logicRefusal } from "./settings-panel.js?v=99a4bf66b2f6";
-import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js?v=99a4bf66b2f6";
-import { limitsRefusal, sentLimits } from "./row-limits.js?v=99a4bf66b2f6";
-import { freshOpt, optRefusal } from "./opt-store.js?v=99a4bf66b2f6";
-import { frozenMen } from "./lineups-list.js?v=99a4bf66b2f6";
-import { keepBuild, markOld } from "./lineups-panel.js?v=99a4bf66b2f6";
-import { newBuild } from "./recent-builds.js?v=99a4bf66b2f6";
-import { markSeen } from "./new-lineups.js?v=99a4bf66b2f6";
-import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js?v=99a4bf66b2f6";
-import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js?v=99a4bf66b2f6";
-import { postBuild, render, own, liveOf, limOf, markBad, logicOf } from "./panel.js?v=99a4bf66b2f6";
+import { lsBuild } from "./lateswap-run.js?v=68bba914020c";
+import { readSettings, logicRefusal } from "./settings-panel.js?v=68bba914020c";
+import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js?v=68bba914020c";
+import { limitsRefusal, sentLimits } from "./row-limits.js?v=68bba914020c";
+import { freshOpt, optRefusal } from "./opt-store.js?v=68bba914020c";
+import { frozenMen } from "./lineups-list.js?v=68bba914020c";
+import { keepBuild, markOld } from "./lineups-panel.js?v=68bba914020c";
+import { newBuild } from "./recent-builds.js?v=68bba914020c";
+import { markSeen } from "./new-lineups.js?v=68bba914020c";
+import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js?v=68bba914020c";
+import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js?v=68bba914020c";
+import { postBuild, render, own, liveOf, limOf, markBad, logicOf } from "./panel.js?v=68bba914020c";
 
 const NOT_REACHED = "your change has not reached the board yet.";
 
@@ -49,17 +49,10 @@ export async function build(X) {
   if (!X.opt?.api) return buildNow(X);
   if (P.optAsking) return;
   const mode = P.mode,
-    late = Boolean(P.ls),
-    name = X.ctx().name;
+    late = Boolean(P.ls);
   P.optAsking = true;
   let got;
   try {
-    // Pressed while the page is still loading: the press is kept and the build starts once the working lineup is in, not lost (Adam 12:58 PM 12-30: "make it take less time"). Not in by then, buildNow refuses as ever.
-    if (!P.ls && !P.workReady) {
-      X.toast("Your board is still loading. The build starts by itself as soon as it is in.");
-      await retryWork(X, own);
-      if (X.ctx().name !== name) return;
-    }
     got = await freshOpt(X);
   } finally {
     P.optAsking = false;

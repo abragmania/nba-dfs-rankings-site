@@ -1,7 +1,7 @@
 // The saved lineups' page side (the cards are drawn by lineups-tab.js): the not-legal tag, Load, Delete and the tick for Download DK
 // CSV, a card's name and letter, and the read of a slate's saved list from the server. The panel's own render, POST helper and CSV step come in as `own`, so this file never imports panel.js back.
-import { esc, isoToEastern } from "./board-util.js?v=99a4bf66b2f6";
-import { CONFIRM } from "./confirm.js?v=99a4bf66b2f6";
+import { esc, isoToEastern } from "./board-util.js?v=68bba914020c";
+import { CONFIRM } from "./confirm.js?v=68bba914020c";
 
 /** A saved lineup the server judged not legal against tonight's slate file (its `legal` and `reasons`); "" when legal. */
 export function illegalTag(l) {
@@ -70,48 +70,6 @@ function endName(X, how) {
   P.svNames = next;
   X.tryStore(() => localStorage.setItem(namesKey(X.ctx().name), JSON.stringify(next)));
   sendNames(X, { names: { [e.id]: text } });
-}
-
-/**
- * The names of many lineups from one typed name, in the order given: "GPP #1" counts up from its number (GPP #1, GPP #2 ...), a name with no number at
- * its end gets one (Embiid 1, Embiid 2 ...), and one lineup alone takes the name as typed. { names: { id: text } }, or { problem } when the last one would be too long. Pure.
- */
-export function seriesNames(ids, typed) {
-  const text = String(typed ?? "").trim();
-  if (!text) return { problem: "Type a name first." };
-  const [, stem, num] = /^(.*?)(\d{1,6})?$/.exec(text),
-    first = num ? Number(num) : 1,
-    lead = num ? stem : /[#-]$/.test(text) ? text : `${text} `;
-  const nameAt = (i) => (ids.length === 1 ? text : `${lead}${first + i}`);
-  if (ids.length && nameAt(ids.length - 1).length > NAME_MAX)
-    return { problem: `A name is at most ${NAME_MAX} characters, its number included.` };
-  return { names: Object.fromEntries(ids.map((id, i) => [id, nameAt(i)])) };
-}
-
-/** The name Rename gives with nothing typed: "GPP #1", or the number after the highest one a lineup that is not picked (ids) already has; "Cash #1" in the same way for Cash. Pure. */
-export function plainSeries(names, ids, mode = "GPP") {
-  const picked = new Set(ids.map(String)),
-    lead = mode === "Cash" ? "Cash" : "GPP";
-  const taken = Object.entries(names ?? {})
-    .filter(([id]) => !picked.has(id))
-    .map(([, n]) => Number(new RegExp(`^${lead} ?#?(\\d{1,6})$`, "i").exec(n)?.[1] ?? 0));
-  return `${lead} #${Math.max(0, ...taken) + 1}`;
-}
-
-/** Gives the picked lineups their names in one save, GPP #1 and on when nothing is typed; true when it was sent. */
-export function renameMany(X, ids, typed, mode) {
-  const { names, problem } = seriesNames(ids, String(typed ?? "").trim() || plainSeries(X.P.svNames, ids, mode));
-  if (problem) {
-    X.toast(problem);
-    return false;
-  }
-  X.P.svEdit = null;
-  X.P.svNames = { ...X.P.svNames, ...names };
-  X.tryStore(() => localStorage.setItem(namesKey(X.ctx().name), JSON.stringify(X.P.svNames)));
-  sendNames(X, { names });
-  const first = names[ids[0]];
-  X.toast(ids.length === 1 ? `Renamed ${first}` : `${ids.length} lineups renamed ${first} to ${names[ids.at(-1)]}`);
-  return true;
 }
 
 /** Names sent to be kept with their lineups; the answer's list is taken in. A refusal is said; the name stays in this browser. Never rejects. */
