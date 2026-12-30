@@ -2,22 +2,15 @@
 // Player-name matching keys, copied once from NFLDepthCharts server/refresh/clubparse.js (2026-09-13).
 // nameKey("Marvin Mims Jr.") -> "marvinmims"; lastKey("Marvin Mims Jr.") -> "mims". Accents and punctuation are
 // stripped and generational suffixes dropped so the same player matches across salary files and projections.
-const SUFFIX = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
+// How a name is cut into words is server/board/name-key.js, which the browser is served too.
+import { nameParts } from "../../name-key.js?v=bffb2e516b68";
 const KEYS = new Map(); // a name as written -> its four keys, which depend on nothing else: one board load asks for the same few thousand names over and over (12-15)
 const KEYS_KEPT = 20_000;
 function keysOf(name) {
   let k = KEYS.get(name);
   if (k) return k;
-  const toks = name
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]+/g, "")
-    .split(/\s+/)
-    .filter(Boolean);
-  let suffix = null;
-  while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) suffix = toks.pop();
-  const first = toks[0] ?? "",
+  const { toks, suffix } = nameParts(name),
+    first = toks[0] ?? "",
     canon = toks.length > 1 ? (CANON_FIRST.get(first) ?? first) : first;
   k = {
     name: toks.join(""),

@@ -2,7 +2,7 @@
 // inputs route; his work saves to the slate's scenarios.json as he goes, and each change goes to the board and the optimizer by itself
 // (console-auto.js), so there is no Apply step. This file holds the shared state, drawing, loading and the screen's clicks and keys;
 // console-moves.js acts on the state.
-import { esc, isoToEastern, tipWhen, byTip } from "./board-util.js?v=6b33e77a20ac";
+import { esc, isoToEastern, tipWhen, byTip } from "./board-util.js?v=bffb2e516b68";
 import {
   buildModel,
   buildTeam,
@@ -12,12 +12,13 @@ import {
   rolesText,
   savedBehind,
   typedText,
-} from "./console-model.js?v=6b33e77a20ac";
-import { depthHtml } from "./console-depth.js?v=6b33e77a20ac";
-import { readWhatifs, loadPicked } from "./console-whatif.js?v=6b33e77a20ac";
-import { firstPlaying, jumpTeam, pushHist, saveDirty } from "./console-moves.js?v=6b33e77a20ac";
-import { roleMarksFootHtml } from "./console-role-foot.js?v=6b33e77a20ac";
-import { cardApi } from "./console-card.js?v=6b33e77a20ac";
+} from "./console-model.js?v=bffb2e516b68";
+import { depthHtml } from "./console-depth.js?v=bffb2e516b68";
+import { layCharts } from "./depth-lay.js?v=bffb2e516b68";
+import { readWhatifs, loadPicked } from "./console-whatif.js?v=bffb2e516b68";
+import { firstPlaying, jumpTeam, pushHist, saveDirty } from "./console-moves.js?v=bffb2e516b68";
+import { roleMarksFootHtml } from "./console-role-foot.js?v=bffb2e516b68";
+import { cardApi } from "./console-card.js?v=bffb2e516b68";
 import {
   createAutoApply,
   createPullReads,
@@ -29,16 +30,16 @@ import {
   resendChanged,
   resultSigs,
   sendFootText,
-} from "./console-auto.js?v=6b33e77a20ac";
-import { landingHtml, teamBarOf, withAllChip } from "./console-all.js?v=6b33e77a20ac";
-import { chartChange, wireChartDrag, showInjured } from "./console-chart-ui.js?v=6b33e77a20ac";
-import { clearQueued } from "./instant-pins.js?v=6b33e77a20ac";
-import { replayTeam, rebaseHistory, replayHistory, BESIDE } from "./console-replay.js?v=6b33e77a20ac";
-import { footNotes, splitLines } from "./foot-notes.js?v=6b33e77a20ac";
-import { keepInput, readNews, FILTER_KEY, readStore, newsOpt } from "./console-store.js?v=6b33e77a20ac";
-import { commitBox, onClick, onKey } from "./console-input.js?v=6b33e77a20ac";
-import { WAIT_LINE } from "./wait-fetch.js?v=6b33e77a20ac";
-export { stepPin, undoKeyApplies } from "./console-input.js?v=6b33e77a20ac";
+} from "./console-auto.js?v=bffb2e516b68";
+import { landingHtml, teamBarOf, withAllChip } from "./console-all.js?v=bffb2e516b68";
+import { chartChange, wireChartDrag, showInjured } from "./console-chart-ui.js?v=bffb2e516b68";
+import { clearQueued } from "./instant-pins.js?v=bffb2e516b68";
+import { replayTeam, rebaseHistory, replayHistory, BESIDE } from "./console-replay.js?v=bffb2e516b68";
+import { footNotes, splitLines } from "./foot-notes.js?v=bffb2e516b68";
+import { keepInput, readNews, FILTER_KEY, readStore, newsOpt } from "./console-store.js?v=bffb2e516b68";
+import { commitBox, onClick, onKey } from "./console-input.js?v=bffb2e516b68";
+import { WAIT_LINE } from "./wait-fetch.js?v=bffb2e516b68";
+export { stepPin, undoKeyApplies } from "./console-input.js?v=bffb2e516b68";
 
 /** A console write of his minutes or DK/min on a man: a board number for the same man and kind not yet sent is older and dropped first, and one being
  *  written now lands before this one (instant-pins.js clearQueued), so the console's is the last word (review 11-21 F10, as card-role.js does). */
@@ -331,6 +332,32 @@ async function load(c, name) {
   }
 }
 
+/**
+ * What a read of the server begun now cannot hold of his depth chart and role marks: a send still in the save line, or made later (console-moves.js countSend). { chart(code), roles(code): whether the
+ * team has one, work(): [[code, that part of his work]] for the teams that do }.
+ */
+function sentSince(c) {
+  const answered = { chart: { ...c.chartDone }, roles: { ...c.rolesDone } },
+    since = (k) => (code) => (c[`${k}Sent`]?.[code] ?? 0) !== (answered[k][code] ?? 0),
+    chart = since("chart"),
+    roles = since("roles"),
+    part = (S, keys) => Object.fromEntries(keys.filter((k) => S[k] !== undefined).map((k) => [k, S[k]]));
+  return {
+    chart,
+    roles,
+    work: () =>
+      Object.entries(c.model.ST)
+        .map(([code, S]) => [
+          code,
+          {
+            ...(chart(code) ? part(S, ["depth_moves"]) : {}),
+            ...(roles(code) ? part(S, ["role_marks", "role_picks", "mark_at", "pick_at"]) : {}),
+          },
+        ])
+        .filter(([, work]) => Object.keys(work).length),
+  };
+}
+
 const readFailMsg = (why) => `The console could not read the new inputs, so the board may be behind: ${why}`;
 
 /**
@@ -343,7 +370,8 @@ export async function refresh(c, { players = false } = {}) {
   try {
     await c.saveQueue; // his own saves have landed, so what the server holds is comparable
     const gen = c.saveGen,
-      chartAt = c.chartSaved; // the chart saves this read sees (console-auto.js chartAhead)
+      chartAt = c.chartSaved, // the chart saves this read sees (console-auto.js chartAhead)
+      later = sentSince(c); // what he has moved or marked that this read cannot hold
     const out = await c.api(`/api/slate/${encodeURIComponent(name)}/console${players ? "?players=1" : ""}`, {
       resend: true,
     }); // players: the board's rows too, after his own chart move (Adam 12-02); resend: his send may be waiting on this read (wait-fetch.js)
@@ -366,6 +394,7 @@ export async function refresh(c, { players = false } = {}) {
       // another page or the other computer saved a team's chart since this page last did: this page takes it
       const S = c.model.ST[code],
         mine = c.depthSaved?.[code];
+      if (later.chart(code)) continue; // his newer drag stands; its own save brings the next read (console-auto.js chartAhead)
       if (S && text !== "null" && mine !== undefined && mine !== "unsaved" && text !== mine) {
         S.depth_moves = JSON.parse(text);
         c.depthSaved[code] = text;
@@ -375,6 +404,7 @@ export async function refresh(c, { players = false } = {}) {
       // his role marks, the same way: another page's or the other computer's saved list is taken
       const S = c.model.ST[code],
         mine = c.rolesSaved?.[code];
+      if (later.roles(code)) continue;
       if (S && mine !== undefined && mine !== "unsaved" && text !== mine) {
         S.role_marks = structuredClone(c.model.TEAMS[code].tier.role_marks);
         S.role_picks = structuredClone(c.model.TEAMS[code].tier.role_picks ?? {});
@@ -384,7 +414,13 @@ export async function refresh(c, { players = false } = {}) {
         (c.rolesBase ??= {})[code] = c.model.TEAMS[code].tier.role_marks_stamp ?? "[]"; // his own saves have landed (saveQueue above): what the server holds is the base
     }
     c.serverFileHisAt = out.scenarios.his_at ?? null; // his saves have landed (saveQueue above), so the file's stamp is the base for the next send
+    const kept = later.work();
     const others = c.saveGen === gen ? takeOthersWork(c, out) : []; // a save of his own during the read makes the comparison unsafe, so it waits for the next one
+    for (const [code, work] of kept) {
+      Object.assign(c.model.ST[code], work); // another page's record brings the chart and marks as this read has them: his newer ones stand, and still go to the board
+      if (others.includes(code)) for (const k of ["touched", "pending"]) (c[k] ??= new Set()).add(code);
+    }
+    layCharts(c.model); // a move this read does not hold (a newer one, or one whose save failed) stays in the minutes on show
     if (replayWaits(c, gen)) c.onConflict?.(); // a refused save still waits for its replay: read again (review of 11-21, finding 9)
     resendChanged(c, was); // a pull that moved a team the board holds is sent without a click
     render(c);

@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=6b33e77a20ac";
+import { keyOf, adjText } from "./console-engine.js?v=bffb2e516b68";
 import {
   calc,
   canonRecord,
@@ -13,16 +13,17 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=6b33e77a20ac";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=6b33e77a20ac";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=6b33e77a20ac";
-import { FN, fmtv } from "./console-cmd.js?v=6b33e77a20ac";
-import { COLS } from "./console-render.js?v=6b33e77a20ac";
-import { PIN_MAX } from "./override-limits.js?v=6b33e77a20ac";
-import { EMPTY_RECORD } from "./figures.js?v=6b33e77a20ac";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=6b33e77a20ac";
-import { addMove, dropMove } from "./depth-cols.js?v=6b33e77a20ac";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=6b33e77a20ac";
+} from "./console-model.js?v=bffb2e516b68";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=bffb2e516b68";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=bffb2e516b68";
+import { FN, fmtv } from "./console-cmd.js?v=bffb2e516b68";
+import { COLS } from "./console-render.js?v=bffb2e516b68";
+import { PIN_MAX } from "./override-limits.js?v=bffb2e516b68";
+import { EMPTY_RECORD } from "./figures.js?v=bffb2e516b68";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=bffb2e516b68";
+import { addMove, dropMove } from "./depth-cols.js?v=bffb2e516b68";
+import { layCharts } from "./depth-lay.js?v=bffb2e516b68";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=bffb2e516b68";
 export {
   setNews,
   undoNews,
@@ -46,7 +47,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=6b33e77a20ac";
+} from "./console-edits.js?v=bffb2e516b68";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());
@@ -102,9 +103,12 @@ export function pushHist(c, text) {
   G.hi = G.hist.length - 1;
 }
 
-function vals(c) {
+/** The figures of the teams `codes`, for the ripple: the page draws one team, and working all of a full slate's held every change up. */
+function vals(c, codes) {
   const o = {};
-  for (const [code, T] of Object.entries(c.model.TEAMS)) {
+  for (const code of new Set(codes)) {
+    const T = c.model.TEAMS[code];
+    if (!T) continue;
     for (const r of calc(T, c.model.ST[code], c.model.ST[code].outs).rows) {
       const b = `${code}|${r.id}|`;
       o[`${b}m`] = r.min;
@@ -327,12 +331,13 @@ export function saveDirty(c, auto = c.autoMove === true) {
 }
 
 export function mutate(c, text, fn) {
-  const before = c.on === false ? null : vals(c), // the figures before, for the Console's ripple; not read while the Console is not on show (nothing there to ripple)
+  const before = c.on === false ? null : vals(c, [c.G.cur]), // the figures before, for the Console's ripple; not read while the Console is not on show (nothing there to ripple)
     was = states(c);
   c.G.roleMoves = null; // the five-starter note names only the move that made it
   c.stepAt = stepStamp(c); // one time for every stamp this step writes
   try {
     fn();
+    layCharts(c.model); // a depth-chart move is in the minutes now, not when its save has landed
     for (const [code, S] of Object.entries(c.model.ST)) if (was[code] !== undefined) stampFlips(c, S, was[code]);
   } finally {
     c.stepAt = null;
@@ -350,10 +355,16 @@ export function mutate(c, text, fn) {
   kick(c); // the change goes to the board by itself (console-auto.js)
 }
 
+/** One more chart or role-mark send of the team put in the save line on this page (c.chartSent, c.rolesSent), or answered or failed (c.chartDone, c.rolesDone). */
+const countSend = (c, what, code) => {
+  (c[what] ??= {})[code] = (c[what][code] ?? 0) + 1;
+};
+
 /**
  * His depth-chart moves (Adam 11-17) for every team whose list changed since this page last saved or read it go to the standing chart (POST /api/minutes/<slate>/team/<TEAM>, action depth), in the save line:
- * a send waits for it (previewAndSend awaits c.saveQueue), and the send's own refresh then reads the engine on the saved chart. A refusal stays on show like a failed save. On the public site the same send is
- * answered in the visitor's own browser and kept there (site-src/my-minutes.js).
+ * a send waits for it (previewAndSend awaits c.saveQueue), and the send's own refresh then reads the engine on the saved chart. The Console's own minutes do not wait: the page works them from the moved chart
+ * at once (depth-lay.js layCharts), and the server's figures take over when that refresh lands. A refusal stays on show like a failed save. On the public site the same send is answered in the visitor's own
+ * browser and kept there (site-src/my-minutes.js). Each team's sends are counted (countSend), so a read of the server that started before one was answered does not undo it (console.js refresh).
  */
 export function saveDepth(c) {
   const name = c.slate;
@@ -363,6 +374,7 @@ export function saveDepth(c) {
     const text = JSON.stringify(S.depth_moves);
     if (text === c.depthSaved[code]) continue;
     c.depthSaved[code] = text;
+    countSend(c, "chartSent", code);
     const answered = onLeaveLine(c, { kind: "depth", slate: name, team: code, moves: JSON.parse(text) });
     c.saveQueue = c.saveQueue.then(async () => {
       try {
@@ -383,6 +395,8 @@ export function saveDepth(c) {
         c.saveErrs[`chart ${code}`] = `${code}'s depth chart not saved: ${e.message}`;
         c.drawBar();
         c.toast(`Could not save ${code}'s depth chart: ${e.message}`, "err");
+      } finally {
+        countSend(c, "chartDone", code);
       }
     });
   }
@@ -406,6 +420,7 @@ export function saveRoles(c) {
     } // first sight: the inputs' list is what the server holds
     if (text === c.rolesSaved[code]) continue;
     c.rolesSaved[code] = text;
+    countSend(c, "rolesSent", code);
     const keyOf2 = (id) =>
         T?.tier?.men?.[id]?.key ?? (/^(?=.*[a-z])[a-z0-9-]{1,80}$/.test(String(id)) ? String(id) : null),
       pick = (id, key) => {
@@ -458,6 +473,8 @@ export function saveRoles(c) {
         c.saveErrs[`roles ${code}`] = `${code}'s role marks not saved: ${e.message}`;
         c.drawBar();
         c.toast(`Could not save ${code}'s role marks: ${e.message}`, "err");
+      } finally {
+        countSend(c, "rolesDone", code);
       }
     });
   }
@@ -486,9 +503,9 @@ export function depthPutBack(c, t, key, text, instead = null) {
 export function restore(c, i) {
   const G = c.G;
   if (i < 0 || i >= G.hist.length) return;
-  const before = vals(c),
+  const o = JSON.parse(G.hist[i].s),
+    before = vals(c, [G.cur, o.cur]), // the step may bring back another team's page
     was = states(c),
-    o = JSON.parse(G.hist[i].s),
     leaving = G.hist[G.hi];
   // A reverted news entry remembers the history step it was reverted from, and goes back to applied only when a restore reaches that step again. A step he has since overwritten is gone, so the entry stays reverted.
   const anchors = (G.revertedAt ??= new Map());
@@ -510,6 +527,7 @@ export function restore(c, i) {
     moveTo(T, next, next.outs, next.tonight ?? T.tonightKey); // a step taken before a pull lands on the current Tonight, pins carried
     alignNews(next, memo); // and the news records follow the screen: reverted, or applied again
   }
+  layCharts(c.model); // the minutes on the chart moves of the step he is on now
   touch(c, was);
   G.cur = o.cur;
   G.hi = i;

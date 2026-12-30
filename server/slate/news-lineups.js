@@ -1,19 +1,19 @@
 // The lineup read of a slate (news/lineups/latest.json, written by tools/lineups_read.mjs) for the board's proposals bar. Pure file access under the
 // data root. On the public site the shim's fs serves the copy baked at publish (site-src/bake.mjs, slates/<slate>/lineups-latest.json).
-import fs from "../../site/shim/fs.js?v=6b33e77a20ac";
-import path from "../../site/shim/path.js?v=6b33e77a20ac";
-import { dataRoot, readSlateAsBuilt } from "./store.js?v=6b33e77a20ac";
-import { manOnTeam, manInLeague } from "../lib/on-team.js?v=6b33e77a20ac";
-import { nameKey } from "../lib/names.js?v=6b33e77a20ac";
-import { readLook } from "./lineup-look.js?v=6b33e77a20ac";
-import { warn } from "../../site/shim/log.js?v=6b33e77a20ac";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=6b33e77a20ac";
-import { takenPart } from "../lib/file-looks.js?v=6b33e77a20ac";
-import { withCardStatus } from "../../news-claims.js?v=6b33e77a20ac";
-import { foundNames } from "../../news-facts.js?v=6b33e77a20ac";
-import { readOverrides, hisNumbers } from "./overrides.js?v=6b33e77a20ac";
-import { readScenarios, heldTeams } from "./scenarios.js?v=6b33e77a20ac";
-import { keyOf, outsOf } from "../../console-engine.js?v=6b33e77a20ac";
+import fs from "../../site/shim/fs.js?v=bffb2e516b68";
+import path from "../../site/shim/path.js?v=bffb2e516b68";
+import { dataRoot, readSlateAsBuilt } from "./store.js?v=bffb2e516b68";
+import { manOnTeam, manInLeague } from "../lib/on-team.js?v=bffb2e516b68";
+import { nameKey } from "../lib/names.js?v=bffb2e516b68";
+import { readLook } from "./lineup-look.js?v=bffb2e516b68";
+import { warn } from "../../site/shim/log.js?v=bffb2e516b68";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=bffb2e516b68";
+import { takenPart } from "../lib/file-looks.js?v=bffb2e516b68";
+import { withCardStatus } from "../../news-claims.js?v=bffb2e516b68";
+import { foundNames } from "../../news-facts.js?v=bffb2e516b68";
+import { readOverrides, hisNumbers } from "./overrides.js?v=bffb2e516b68";
+import { readScenarios, heldTeams } from "./scenarios.js?v=bffb2e516b68";
+import { keyOf, outsOf } from "../../console-engine.js?v=bffb2e516b68";
 
 /**
  * What the card-status step needs besides the read: the slate's men with TwoGun's status and when it last changed, and the men he typed a number on (a Doubtful card never zeroes them).

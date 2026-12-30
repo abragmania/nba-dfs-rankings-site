@@ -1,11 +1,11 @@
 // The minutes page's data (Adam's yes 12-26: the page follows the app by itself). It runs the board's own minutes calculation on the Console's inputs (console-tier.js tierScenario, as
 // server/minutes/one-plan.js scenarioOf does) and words each man's moves as the either/or questions the code asked, with what each added. Nothing here works out a minute of its own: the steps are
 // the plan's moves and their running sum. Pure, no file or environment reads (the page loads this file); tests/minutes_why.test.mjs.
-import { tierScenario } from "./console-tier.js?v=6b33e77a20ac";
-import { teamFor } from "./console-engine.js?v=6b33e77a20ac";
-import { boardNews } from "./role-marks.js?v=6b33e77a20ac";
-import { ROLE_DECAY } from "./role-mean.js?v=6b33e77a20ac";
-import { isNum } from "./is-num.js?v=6b33e77a20ac";
+import { tierScenario } from "./console-tier.js?v=bffb2e516b68";
+import { teamFor } from "./console-engine.js?v=bffb2e516b68";
+import { boardNews } from "./role-marks.js?v=bffb2e516b68";
+import { ROLE_DECAY } from "./role-mean.js?v=bffb2e516b68";
+import { isNum } from "./is-num.js?v=bffb2e516b68";
 
 const SHOWN_GAMES = 22;
 /** A change this small is the rounding of the sums. */

@@ -2,26 +2,26 @@
 // tip; a team switcher with logos; then the Starters (the men starting, a position on every row), the Bench in rotation order and the men
 // Out, each row with his minutes, DK/min, projection, TwoGun's minutes and projection, the basis of his minutes, an S toggle and an Out toggle, and an undo chip on every
 // mark he made. A side column holds the team total and the notes (our minutes always feed the optimizer: no switch, Adam 10:36 AM 12-08). Pure strings, tested in node.
-import { isNum } from "./is-num.js?v=6b33e77a20ac";
-import { oursUse } from "./console-ours.js?v=6b33e77a20ac";
-import { footNotes, isWarning } from "./foot-notes.js?v=6b33e77a20ac";
-import { valuePer1k } from "./figures.js?v=6b33e77a20ac";
-import { recentOf, RECENT_GAMES } from "./minutes-plan.js?v=6b33e77a20ac";
-import { esc, logo, nameOpen, consoleNameOpen, minutesFailedHtml, depthFaultHtml, mrChip } from "./board-util.js?v=6b33e77a20ac";
-import { oursMissingNote } from "./console-scenario.js?v=6b33e77a20ac";
-import { calc, outPinsNote } from "./console-model.js?v=6b33e77a20ac";
-import { stepHtml } from "./min-step.js?v=6b33e77a20ac";
-import { wholeMin, wholeText } from "./board-util.js?v=6b33e77a20ac";
-import { whatifLoadHtml } from "./console-whatif.js?v=6b33e77a20ac";
-import { keyOf, outsOf, RATE_USAGE_SHARE, adjShown } from "./console-engine.js?v=6b33e77a20ac";
-import { basisText } from "./console-render.js?v=6b33e77a20ac";
-import { marksOf, liveText } from "./console-marks.js?v=6b33e77a20ac";
-import { syncWords } from "./console-auto.js?v=6b33e77a20ac";
-import { nameChip, outNote, stripHtml } from "./console-news.js?v=6b33e77a20ac";
-import { absenceRow } from "./absence-view.js?v=6b33e77a20ac";
-import { chartModel, chartHtml, sourcesNote, isSourceNote } from "./console-chart.js?v=6b33e77a20ac";
-import { impactOf, impactTag } from "./console-impact.js?v=6b33e77a20ac";
-import { pickChoices, pickLineHtml } from "./console-picks.js?v=6b33e77a20ac";
+import { isNum } from "./is-num.js?v=bffb2e516b68";
+import { oursUse } from "./console-ours.js?v=bffb2e516b68";
+import { footNotes, isWarning } from "./foot-notes.js?v=bffb2e516b68";
+import { valuePer1k } from "./figures.js?v=bffb2e516b68";
+import { recentOf, RECENT_GAMES } from "./minutes-plan.js?v=bffb2e516b68";
+import { esc, logo, nameOpen, consoleNameOpen, minutesFailedHtml, depthFaultHtml, mrChip } from "./board-util.js?v=bffb2e516b68";
+import { oursMissingNote } from "./console-scenario.js?v=bffb2e516b68";
+import { calc, outPinsNote } from "./console-model.js?v=bffb2e516b68";
+import { stepHtml } from "./min-step.js?v=bffb2e516b68";
+import { wholeMin, wholeText } from "./board-util.js?v=bffb2e516b68";
+import { whatifLoadHtml } from "./console-whatif.js?v=bffb2e516b68";
+import { keyOf, outsOf, RATE_USAGE_SHARE, adjShown } from "./console-engine.js?v=bffb2e516b68";
+import { basisText } from "./console-render.js?v=bffb2e516b68";
+import { markedMen, marksOf, liveText } from "./console-marks.js?v=bffb2e516b68";
+import { syncWords } from "./console-auto.js?v=bffb2e516b68";
+import { nameChip, outNote, stripHtml } from "./console-news.js?v=bffb2e516b68";
+import { absenceRow } from "./absence-view.js?v=bffb2e516b68";
+import { chartModel, chartHtml, sourcesNote, isSourceNote } from "./console-chart.js?v=bffb2e516b68";
+import { impactOf, impactTag } from "./console-impact.js?v=bffb2e516b68";
+import { pickChoices, pickLineHtml } from "./console-picks.js?v=bffb2e516b68";
 
 export const TEAM_NAMES = {
   ATL: "Atlanta Hawks",
@@ -520,7 +520,7 @@ ${cm ? "" : outBox}${noteList(notes, footOnly)}`;
 /** The team switcher: each game's two teams together, the team on show filled in its colour, a dot on a team that holds his marks. */
 function switcherHtml(model, cur, games, colourOf) {
   const btn = (t) => {
-    const n = model.TEAMS[t] ? Object.keys(marksOf(model.TEAMS[t], model.ST[t])).length : 0;
+    const n = model.TEAMS[t] ? markedMen(model.TEAMS[t], model.ST[t]).size : 0;
     return `<button class="tm${t === cur ? " on" : ""}" type="button" data-team-go="${esc(t)}" style="--tc:${colourOf(t)}" title="${esc(TEAM_NAMES[t] ?? t)}${n ? `: ${n} of your marks` : ""}">${logo(t, "sw")}<b>${esc(t)}</b>${n ? `<i class="dot"></i>` : ""}</button>`;
   };
   return `<nav class="teams" aria-label="Teams">${games

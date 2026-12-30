@@ -1,9 +1,9 @@
 // His own marks on a team (Adam, 11-07) and what each man would be without one: his minutes adjustment (a; an older file's typed minutes, m), typed DK/min (d), a role he set (r: S, or
 // a starter sent to the bench) and an Out or back-in he set against TwoGun's list (out). Each mark's undo chip drops it and the man goes back
 // to what the app has live; `live` is that figure, for the chip's hover. Pure, no page: the console and the board both read it.
-import { keyOf, outsOf } from "./console-engine.js?v=6b33e77a20ac";
-import { calc } from "./console-model.js?v=6b33e77a20ac";
-import { newsFlips, newsFlipTimes } from "./role-marks.js?v=6b33e77a20ac";
+import { keyOf, outsOf } from "./console-engine.js?v=bffb2e516b68";
+import { calc } from "./console-model.js?v=bffb2e516b68";
+import { newsFlips, newsFlipTimes } from "./role-marks.js?v=bffb2e516b68";
 
 /** The work with one pin taken off the scenario on show. */
 function without(S, k, id) {
@@ -13,6 +13,16 @@ function without(S, k, id) {
   return { ...S, pins: { ...S.pins, [key]: pins } };
 }
 const rowOf = (T, S, id) => calc(T, S, S.outs).rows.find((r) => r.id === id) ?? null;
+
+/** The men marksOf gives a mark, a Set of ids, without working any figure: the team switcher asks it of every team on each draw. */
+export function markedMen(T, S) {
+  const outs = new Set(S.outs),
+    tonight = new Set(T.tonight ?? []),
+    pins = S.pins[keyOf(S.outs)] ?? {};
+  const pinned = ["m", "a", "d", "r"].flatMap((k) => Object.keys(pins[k] ?? {})).filter((id) => !outs.has(id)),
+    turned = [...outs].filter((id) => !tonight.has(id)).concat([...tonight].filter((id) => !outs.has(id)));
+  return new Set([...pinned, ...turned].filter((id) => T.byId[id]));
+}
 
 /**
  * { id: { m?: { v, live }, a?: { v, live }, d?: { v, live }, r?: { v: role, live: role }, out?: { v: "out" | "in", live: "playing" | "out" } } } for every man

@@ -2,10 +2,10 @@
 // his minutes, his depth tag (S, 2nd, 3rd) and a B+ mark for a Bench+ man; under it the selected man's bar (up, down, position, Bench+) and the bench order the chart gives. The chart is the engine's own
 // (console-tier.js pageChart: the payload's seed with his moves, the five seated one a position), so what it shows is what the minutes use. A man carrying a move of his has a coloured edge and a button that puts
 // him back (12-28). On the public site a visitor drags his own copy; a move Adam published shows there with the edge and no button. Pure strings, tested in node.
-import { isNum } from "./is-num.js?v=6b33e77a20ac";
-import { esc, logo, wholeText } from "./board-util.js?v=6b33e77a20ac";
-import { impactOf, outImpact, TIER_WORD } from "./console-impact.js?v=6b33e77a20ac";
-import { pageChart, chartView } from "./console-tier.js?v=6b33e77a20ac";
+import { isNum } from "./is-num.js?v=bffb2e516b68";
+import { esc, logo, wholeText } from "./board-util.js?v=bffb2e516b68";
+import { impactOf, outImpact, TIER_WORD } from "./console-impact.js?v=bffb2e516b68";
+import { pageChart, chartView } from "./console-tier.js?v=bffb2e516b68";
 import {
   POSITIONS,
   depthPlaces,
@@ -16,7 +16,7 @@ import {
   shortSource,
   plainWhy,
   sameMove,
-} from "./depth-cols.js?v=6b33e77a20ac";
+} from "./depth-cols.js?v=bffb2e516b68";
 
 const FILL_NOTE = /Our chart had no healthy man at /;
 
@@ -29,7 +29,7 @@ const lastName = (n) => {
   return w.at(-1) ?? "";
 };
 
-/** Adam's moves as published, on the public site (site-src/my-depth.js layDepth keeps them beside a visitor's own; until he makes one the list is Adam's); null in the app, where every move is his to take back. */
+/** Adam's moves as published, on the public site (depth-lay.js layDepth keeps them beside a visitor's own; until he makes one the list is Adam's); null in the app, where every move is his to take back. */
 export const publishedMoves = (T) =>
   globalThis.nbadfsSitePull ? (T.tier?.depth?.published ?? T.tier?.depth?.moves ?? []) : null;
 /** The move a man carries: null for none, else { back: whether it can be put back here, words }. move: his move or undefined; published: publishedMoves'. Pure. */
