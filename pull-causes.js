@@ -1,10 +1,10 @@
 // What the pull dropdown says to Adam, and what stays in its closed Details. The one choice of it: SHOWN is the short list of causes he sees, each put there on purpose because he can feel it on the board or
 // has to act on it; anything else the app has to say (a new message too) is Details by default, whole and in its own words (pull-now.js detailsHtml). The app, the phone and the public site draw from here.
 // Pure; tested in tests/pull_causes.test.mjs.
-import { etStamp } from "./board-util.js?v=4ad6c98543b3";
-import { flagsOf } from "./foot-sections.js?v=4ad6c98543b3";
-import { footSectionsOf, problemListOf } from "./pull-now.js?v=4ad6c98543b3";
-import { freshnessOf, twogunMiss, unreadFeeds, oldFeeds } from "./pull-now-fresh.js?v=4ad6c98543b3";
+import { etStamp } from "./board-util.js?v=9c3113cace98";
+import { flagsOf } from "./foot-sections.js?v=9c3113cace98";
+import { footSectionsOf, problemListOf } from "./pull-now.js?v=9c3113cace98";
+import { freshnessOf, twogunMiss, unreadFeeds, oldFeeds } from "./pull-now-fresh.js?v=9c3113cace98";
 
 /**
  * The short list: cause -> { tone, clears }. tone "bad" is a red line and turns the badge's dot red; "quiet" is a plain line and never does. clears: what ends the line. The sentences are in causesOf.
@@ -20,7 +20,7 @@ export const SHOWN = Object.freeze({
   "board-old": { tone: "bad", clears: "a pull" },
   "source-old": { tone: "bad", clears: "a pull that reads the source" },
   "source-unread": { tone: "quiet", clears: "a pull that reads the source" },
-  "twogun-moved": { tone: "bad", clears: "a pull" },
+  "twogun-moved": { tone: "quiet", clears: "a pull" },
   "site-lineups": { tone: "bad", clears: "a publish that has the men Out" },
   "site-behind": { tone: "bad", night: true, clears: "a later publish of the site" },
   "report-old": { tone: "bad", clears: "a newer injury report, read by a pull or the light check" },
@@ -94,7 +94,7 @@ function freshText(id, s, nowMs) {
     "pull-failed": "The last pull failed, so the board may be old. Press Pull now.",
     "site-key": "GitHub did not take the saved key, so nothing was pulled. Press Replace key.",
     "news-failed": "The last pull could not put the lineup news on the board. Press Pull now.",
-    "twogun-moved": "TwoGun changed its board since your pull. Press Pull now.",
+    "twogun-moved": "TwoGun has changed its board since your pull. The next pull takes it.",
     "site-lineups": `The lineup pages have ${named(changes.map((c) => c.text))} Out, but the board still plays ${changes.length === 1 ? "him" : "them"}. Press Pull now.`,
     "site-behind": "The last pull did not reach the public site, so the site shows older numbers. Press Pull now.",
   }[id];

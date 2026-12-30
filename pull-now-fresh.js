@@ -1,6 +1,6 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=4ad6c98543b3";
-import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=4ad6c98543b3";
+import { esc, tipMs, etStamp } from "./board-util.js?v=9c3113cace98";
+import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=9c3113cace98";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -227,7 +227,6 @@ const WRONG = {
   "pull-failed": "Last pull failed",
   "site-key": "Last pull failed",
   "news-failed": "Lineup news not applied",
-  "twogun-moved": "TwoGun changed its board",
   "site-lineups": "Board plays an Out man",
 };
 
@@ -275,8 +274,8 @@ function startedTag(s, last) {
 /**
  * The freshness tag from the pull status: { level: "green" | "amber" | "red" | "busy" | "unk", text, title, cls, cause }. One short plain status; cause names the line the dropdown says it in (pull-causes.js),
  * absent when nothing is wrong. Red: the page cut off from the app, a pull that failed (not one that missed only TwoGun: last.only), lineup news that did not reach the board, a publish the site did not take, or
- * a last pull over 60 min old inside the 2 hours before the first tip (firstTipMs, null = no age limit). Amber: TwoGun's board changed since the pull, or the published lineup read has men Out the board
- * plays (the site). A source the last pull could not read changes no colour: note carries its words (unreadNote), drawn in amber beside the text. A pull or a source read 30 to 60 min old is green; over 60 min in that window it is red (oldFeeds). "unk": no pull on record, or a cloud run whose result has not been read (its time alone is said). Green otherwise, a night without TwoGun included.
+ * a last pull over 60 min old inside the 2 hours before the first tip (firstTipMs, null = no age limit). Amber: the published lineup read has men Out the board
+ * plays (the site). A TwoGun board changed since the pull is green, named in the dropdown (Adam 10:02 PM 12-29). A source the last pull could not read changes no colour: note carries its words (unreadNote), drawn in amber beside the text. A pull or a source read 30 to 60 min old is green; over 60 min in that window it is red (oldFeeds). "unk": no pull on record, or a cloud run whose result has not been read (its time alone is said). Green otherwise, a night without TwoGun included.
  * s.nowMs is the clock; s.allStarted (allStarted's answer) ends the age and every pull worry: startedTag. Pure.
  */
 export function freshnessOf(s) {
@@ -324,9 +323,9 @@ export function freshnessOf(s) {
   const changes = st.light?.changes ?? [];
   if (st.light?.site && changes.length)
     return mk("amber", "The board plays a man who is Out", "site-lineups", changes.map((c) => c.text).join(", "));
-  // The other sources' news reaches the board by the lineup check, with no pull; only a moved TwoGun board waits for a press. On a night from his salary file that is the quiet TwoGun line, never a colour.
+  // The other sources' news reaches the board by the lineup check, with no pull; only a moved TwoGun board waits for a press. That is a quiet line, never a colour.
   if (!st.slateFromSalary && changes.some((c) => c?.source === "twogun"))
-    return mk("amber", "TwoGun changed since your pull", "twogun-moved", changes.map((c) => c.text).join(", "));
+    return mk("green", `Checked ${when}`, "twogun-moved", changes.map((c) => c.text).join(", ")); // TwoGun moves its board all night: a quiet line in the dropdown, never a colour (Adam 10:02 PM 12-29)
   // A check, or a source read, 30 to 60 minutes old is not a fault: the amber pill is drawn red (12-14), and red is only a failed check or none for over an hour near tip (rules repo 4:14 PM 12-25).
   // The update cycle reads ESPN about every 40 minutes, so a 30-minute line turned the header red once a cycle (and longer on the site, a publish behind); a source over an hour old is still red above.
   if (unreadFeeds(st).length && !unreadRun) return mk("green", `Checked ${when}`, "source-unread", ageTitle);

@@ -6,7 +6,7 @@
 // longer on show is never written, and is counted in a toast (G62). Nothing about what is saved or how the engine computes changes.
 // A guess is laid on a copy of the server's row, never written into it (review 11-21 F4): board-saves.js keeps the one store of server rows for both instant layers.
 // The pure parts (guessFigures, settleOf, createPinLine) are tested in node; createInstantPins wires them to the board's rows (board-marks.js).
-import { isNum, tonightRate, valuePer1k } from "./figures.js?v=4ad6c98543b3";
+import { isNum, tonightRate, valuePer1k } from "./figures.js?v=9c3113cace98";
 
 /** How long the line waits after the last press before the change goes to the console: quick presses are one save and one send. Short, so a typed number goes at once (Adam 12-23). */
 export const QUIET_MS = 150;
@@ -178,6 +178,7 @@ export function createInstantPins({
   hand,
   syncState = () => null,
   teamOf = () => null,
+  serverRow = () => null, // the server's own row of a man shown with a guess (board-saves.js serverRowOf); the board's rows carry the guess
   restack = () => {},
   onChange = () => {},
   toast = () => {},
@@ -251,6 +252,16 @@ export function createInstantPins({
     if (!e || !shows(e) || slate() !== on) return row;
     return { ...row, ...guessFigures(figsOf(row), { m: e.m, d: e.d }, row.salary) };
   }
+  /** Whether the server's own row already shows every number of his still on its way. */
+  function onBoard(id, e) {
+    const row = serverRow(id);
+    if (!row) return false;
+    const rate = tonightRate(row.projection, row.minutes);
+    return (
+      (!isNum(e.m) || (isNum(row.minutes) && Math.abs(row.minutes - e.m) < 0.01)) &&
+      (!isNum(e.d) || (rate !== null && Math.abs(rate - e.d) < 0.005))
+    );
+  }
   /** After the console's send state moves: a handed change whose send has settled shows the server's figures; a failed one is put back and said; one pending too long ends and is said. */
   function check() {
     if (moved()) return;
@@ -265,8 +276,14 @@ export function createInstantPins({
         continue;
       }
       const st = syncState()?.state ?? "unknown";
+      // the server sends his save itself (console-route.js sendSaved), and then no send of the page's may follow: the board's own row holding his number is the landing
+      if (e.kept && !e.n && st === "ok" && onBoard(id, e)) {
+        ended.push(id);
+        continue;
+      }
       // a send still under way or waiting to go again is not stuck: his number stays shown until that send settles (Adam 12-23: no note for a slow save); only past hungMs is it said, once
-      if (now() - e.since >= stuckMs && st !== "sending" && st !== "waiting") {
+      // a number still being handed over (e.n) is on its way too: the app was busy, nothing is stuck (Adam 6:23 PM 12-29)
+      if (now() - e.since >= stuckMs && !e.n && st !== "sending" && st !== "waiting") {
         toast(
           `Your ${whatOf(e)} for ${e.name ?? "him"} has not reached the board after ${Math.round(stuckMs / 1000)} seconds (the send is "${st}"). His row shows the figures the board has; the Console shows whether your number is kept.`,
           "err",
