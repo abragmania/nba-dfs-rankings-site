@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=8063b9fa2c91";
+import { keyOf, adjText } from "./console-engine.js?v=e20ab148afde";
 import {
   calc,
   canonRecord,
@@ -13,16 +13,16 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=8063b9fa2c91";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=8063b9fa2c91";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=8063b9fa2c91";
-import { FN, fmtv } from "./console-cmd.js?v=8063b9fa2c91";
-import { COLS } from "./console-render.js?v=8063b9fa2c91";
-import { PIN_MAX } from "./override-limits.js?v=8063b9fa2c91";
-import { EMPTY_RECORD } from "./figures.js?v=8063b9fa2c91";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=8063b9fa2c91";
-import { addMove, dropMove } from "./depth-cols.js?v=8063b9fa2c91";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=8063b9fa2c91";
+} from "./console-model.js?v=e20ab148afde";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=e20ab148afde";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=e20ab148afde";
+import { FN, fmtv } from "./console-cmd.js?v=e20ab148afde";
+import { COLS } from "./console-render.js?v=e20ab148afde";
+import { PIN_MAX } from "./override-limits.js?v=e20ab148afde";
+import { EMPTY_RECORD } from "./figures.js?v=e20ab148afde";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=e20ab148afde";
+import { addMove, dropMove } from "./depth-cols.js?v=e20ab148afde";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=e20ab148afde";
 export {
   setNews,
   undoNews,
@@ -46,7 +46,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=8063b9fa2c91";
+} from "./console-edits.js?v=e20ab148afde";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());

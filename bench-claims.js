@@ -2,8 +2,8 @@
 // bench minutes first, up to a good bench night of his own, and never fewer than the man he passed, who keeps what is left of what the two had. It is the last step of the one calculation (predictor-core.js
 // projectTeam), after the team is settled, so what changes hands passes between the men of a drag and nobody else's minutes, nor the team's total, can move. No drag, no step.
 // Pure, no file or environment reads (the page loads this file); tests/bench_claims.test.mjs.
-import { GAME_MAX } from "./team-minutes.js?v=8063b9fa2c91";
-import { reaches } from "./depth-cols.js?v=8063b9fa2c91";
+import { GAME_MAX } from "./team-minutes.js?v=e20ab148afde";
+import { reaches } from "./depth-cols.js?v=e20ab148afde";
 
 /** Minutes are kept to the thousandth. */
 const MILLI = 1000;
