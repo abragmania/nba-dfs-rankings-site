@@ -1,10 +1,10 @@
 // The live lineup beside the Cash ranks (Adam 1:47 PM 12-16), in the optimizer's place on that screen alone: the near-best Cash lineup the ranks like most with what he has pressed (cash-rank.js
 // rankedLineup), what changed against the untouched one, and the one button that keeps it. Pure strings, drawn by cash-view.js; the seating is the app's own (slots.js arrangeForLateSwap, the order a Build's lineups take).
-import { esc, money, ICON, oddsBadge, logo } from "./board-util.js?v=7a84b685dd42";
-import { isNum } from "./figures.js?v=7a84b685dd42";
-import { SLOTS, SALARY_CAP, arrangeForLateSwap, checkLineup, slotMask } from "./slots.js?v=7a84b685dd42";
-import { cutHtml, ONE_OF } from "./cash-cards.js?v=7a84b685dd42";
-import { tagsOf } from "./cash-temp.js?v=7a84b685dd42";
+import { esc, money, ICON, oddsBadge, logo } from "./board-util.js?v=a88ab51aba71";
+import { isNum } from "./figures.js?v=a88ab51aba71";
+import { SLOTS, SALARY_CAP, arrangeForLateSwap, checkLineup, slotMask } from "./slots.js?v=a88ab51aba71";
+import { cutHtml, ONE_OF } from "./cash-cards.js?v=a88ab51aba71";
+import { tagsOf } from "./cash-temp.js?v=a88ab51aba71";
 
 const f1 = (v) => (isNum(v) ? v.toFixed(1) : "—");
 
@@ -123,11 +123,10 @@ export const nearLine = (near) =>
     ? `<div class="lv-near" title="Every different lineup whose floor is within ${Number((near.pct * 100).toFixed(1))}% of the best one's. The percentages on the cards are shares of these. A lock changes the lineup above, not this count"><b>${near.lineups.toLocaleString("en-US")}${near.capped ? "+" : ""}</b> ${near.lineups === 1 ? "lineup" : "lineups"} within ${Number((near.pct * 100).toFixed(1))}% of the best</div>`
     : "";
 
-/** The lineup's floor and how far it is under the top one: "Floor 259.4 · 1.3 under the top floor"; the floor alone when it is the top one. Pure. */
-export function floorLine(floor, top) {
+/** The lineup's floor: "Floor 259.4"; nothing with none. Pure. */
+export function floorLine(floor) {
   if (!isNum(floor)) return "";
-  const under = isNum(top) ? f1(top - floor) : "0.0";
-  return `<div class="lv-under" title="What these eight give at the minutes each falls to on his worst 1 night in 4. The near-best lineup our Cash ranks like most">Floor ${f1(floor)}${Number(under) > 0 ? ` · ${under} under the top floor` : ""}</div>`;
+  return `<div class="lv-under" title="What these eight give at the minutes each falls to on his worst 1 night in 4. The near-best lineup our Cash ranks like most">Floor ${f1(floor)}</div>`;
 }
 
 /**
@@ -151,7 +150,7 @@ export function liveHtml(s) {
   const body = s.men
     ? `<div class="lv-men">${s.men.map((p, i) => manHtml(p, SLOTS[i], x)).join("")}</div>` +
       `<div class="lv-tot"><div><b>${f1(s.total)}</b>projected${d ? `<i class="${d > 0 ? "up" : "down"}" title="Against the lineup with nothing changed">${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}</i>` : ""}</div><div><b>${money(left)}</b>left</div></div>` +
-      floorLine(s.floor, s.top) +
+      floorLine(s.floor) +
       nearLine(s.near) +
       // its total differs from the optimizer's own first lineup (Constellation's Best fit): two pick rules
       `<div class="lv-how">Picked by floor and the most-used men, not top projection.</div>` +
@@ -162,13 +161,12 @@ export function liveHtml(s) {
   return (
     `<div class="lv-h"><h2>Best lineup right now</h2>${tags.length ? `<button class="lv-over" data-ckover>Start over</button>` : ""}</div>` +
     TIME_LINE +
-    `<div class="lv-tags">${tags.length ? tags.map(tagHtml).join("") : `<em>Lock, exclude, or put anyone in or out. This updates as you go.</em>`}</div>` +
+    (tags.length ? `<div class="lv-tags">${tags.map(tagHtml).join("")}</div>` : "") +
     s.words.map((w) => `<div class="lv-word">${esc(w)}</div>`).join("") +
     (s.why ? `<div class="lv-why" role="alert">${esc(s.why)}</div>` : "") +
     `<div class="lv-wrap"><div class="lv-body${old ? " old" : ""}${s.busy ? " busy" : ""}">${body}</div>${s.busy && s.men ? `<div class="lv-wait" role="status">Working it out</div>` : ""}</div>` +
     `<button class="lv-use" data-ckuse${s.men && !old ? "" : " disabled"}>Use as my working lineup</button>` +
     (s.said ? `<div class="lv-said" role="status">${esc(s.said)}</div>` : "") +
-    (s.savedWhy ? `<div class="lv-saved">${esc(s.savedWhy)}</div>` : savedLine(s.saved)) +
-    `<div class="lv-foot">Only on this screen. Your player list and saved numbers stay as they are.</div>`
+    (s.savedWhy ? `<div class="lv-saved">${esc(s.savedWhy)}</div>` : savedLine(s.saved))
   );
 }

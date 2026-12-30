@@ -134,9 +134,8 @@ body.light #entries{--on:#fff}
 #entries .en-card .crow .pn:hover{color:var(--am);text-decoration:underline}
 #entries .en-card .crow.isout .pn{color:var(--rd)}
 .en-card .crow .sp{text-align:right;color:var(--tx);font:600 0.8125rem "JetBrains Mono",monospace}
-#entries .en-card .crow .pn[data-short]{font-size:0}
-#entries .en-card .crow .pn[data-short]::before{content:attr(data-short);font-size:0.875rem} /* "K. Wagler" on every row: whole names do not all fit */
-#entries .en-card .crow.long .pn[data-short]::before{font-size:0.75rem}
+#entries .en-card .crow .pn[data-short]{min-width:0;font-size:0}
+#entries .en-card .crow .pn[data-short]::before{content:attr(data-short);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.875rem} /* "K. Wagler" on every row: whole names do not all fit */
 .en-card .crow .sn1{display:flex;align-items:center;flex-wrap:nowrap}
 .en-lk{display:grid;margin-left:auto;padding-left:0.25rem;color:var(--mu)}
 #entries .en-card .crow.started{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tx) 13%,transparent) 0 0.25rem,color-mix(in srgb,var(--tx) 6%,transparent) 0.25rem 0.5rem)}
@@ -145,10 +144,8 @@ body.light #entries{--on:#fff}
 #entries .en-card .crow.came .pn{color:var(--gr)}
 #entries .en-card .crow.again{box-shadow:inset 0.1875rem 0 var(--t1,transparent),inset 0 0 0 1px var(--am)} /* the man this lineup must be rolled again for */
 #entries .en-card .crow.again :is(.pn,.sp){color:var(--am)}
-/* with the padlock's column the other columns give way a little. OUT always stands right after the name; a long name beside it is drawn smaller */
+/* with the padlock's column the other columns give way a little. OUT always stands right after the name, a long name beside it ending in dots */
 .en-card.pads .crow.lead{grid-template-columns:1.75rem 1.125rem minmax(0,1fr) 1.125rem 2.125rem;gap:0.3125rem}
-#entries .en-card .crow.isout.long .pn[data-short]::before,#entries .en-card:not(.pads) .crow.started.long .pn[data-short]::before{font-size:0.625rem}
-.en-card .crow.isout.long .otag{margin-left:0.125rem;padding:0 0.125rem}
 .en-card.pads .en-lk{margin:0;padding:0;justify-items:center}
 
 /* the list */
@@ -400,9 +397,6 @@ body.phone #entries .en-card .crow.lead{min-height:2rem}
 body.phone #entries .en-card .crow .sl{font-size:0.75rem}
 body.phone #entries .en-card .crow .pn{min-height:2rem}
 body.phone #entries .en-card .crow .pn[data-short]::before{font-size:0.9375rem}
-body.phone #entries .en-card .crow.long .pn[data-short]::before{font-size:0.8125rem}
-body.phone #entries .en-card:not(.pads) .crow.started.long .pn[data-short]::before{font-size:0.8125rem}
-body.phone #entries .en-card .crow.isout.long .pn[data-short]::before{font-size:0.6875rem}
 body.phone #entries .en-card .crow .sp{font-size:0.875rem}
 body.phone #entries .en-card footer{padding:0.5rem 0 0.125rem}
 body.phone #entries .en-card.pick footer{align-items:center}
@@ -495,7 +489,6 @@ body.phone #entries .en-pr .pn{min-height:1.75rem;font-size:0.9375rem}
   body:not(.phone) #entries .en-card.choice .en-acts .en-btn{min-width:5.5rem}
   body:not(.phone) #entries .en-card .crow.lead{min-height:2rem}
   body:not(.phone) #entries .en-card .crow .pn{min-height:2rem}
-  body:not(.phone) #entries .en-cards .en-card:not(.pads) .crow.started.long .pn[data-short]::before{font-size:0.75rem}
   body:not(.phone) #entries .en-box{position:relative;width:1.75rem;height:1.75rem}
   body:not(.phone) #entries .en-box::after{content:"";position:absolute;inset:-0.625rem}
   body:not(.phone) #entries .en-card.pads .crow.lead{grid-template-columns:2rem 1.125rem minmax(0,1fr) 2.75rem 2.375rem;min-height:2.625rem}

@@ -3,9 +3,9 @@
 // own roster-card row (wkRowHtml: Salary, Proj, Value, Own under a header row) and its own totals layout, over the same capLine.
 // A card row is the slot (boxed, first at the left, every path), the team logo, the name (it opens the player card), the injury letter, then Sal, Proj, Own.
 // A missing figure is the board's dash with a reason, never zero (RULES R1). Pure: no DOM, tested in node.
-import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=7a84b685dd42";
-import { SALARY_CAP } from "./slots.js?v=7a84b685dd42";
-import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=7a84b685dd42";
+import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=a88ab51aba71";
+import { SALARY_CAP } from "./slots.js?v=a88ab51aba71";
+import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=a88ab51aba71";
 /** A man's Value as the Player list shows it: his row's value, else projection per $1,000 (figures.js valuePer1k, the one copy). */
 const valueOf = (p) => (typeof p.value === "number" ? p.value : valuePer1k(p.projection, p.salary));
 
@@ -237,11 +237,15 @@ export function cardRowHtml({
   );
 }
 
+/** The working lineup's totals on one line (design idea B10): salary left, projection and ownership, each with its small figures under it. figs: [label, number, small html]. Pure. */
+const workCap = (pct, over, figs) =>
+  `<div class="cap"><div class="capbar${over ? " over" : ""}"><i style="width:${pct}%"></i></div><div class="wkt">${figs.map(([label, num, small = ""], i) => `<div${over && i === 0 ? ' class="overcap"' : ""}><span>${label} </span><b>${num}</b>${small}</div>`).join(" ")}</div></div>`;
+
 /**
  * The cap bar and the lineup's totals, drawn under the last slot from the first man on (A11): Salary used, Salary left, Proj,
  * Own. With nobody in yet the two scores are dashes, never zero. Over the cap, Salary left is a red negative.
  * `unknown`: the lineup itself has not been read, so nothing here can be known: all four are dashes and the bar is empty.
- * `perOpen` and `valueTot` (a number or null) are the working lineup's extra figures: Per open slot and Value; absent for the cards.
+ * `perOpen` and `valueTot` (a number or null) are the working lineup's, whose totals are workCap's; absent for the cards.
  * `cash`: a Cash lineup, whose floor stands beside its projection (floorHtml); a GPP one says nothing of floors. `builtOn`: the number it was built on, or null.
  */
 export function capLine(
@@ -250,7 +254,13 @@ export function capLine(
 ) {
   if (unknown) {
     const d = dash("the working lineup has not loaded");
-    return `<div class="cap"><div class="capbar"><i style="width:0%"></i></div><div class="capt">${["Salary used", "Salary left", "Proj", "Comb%"].map((l) => `<span>${l} <b>${d}</b></span>`).join("")}${valueTot === undefined ? "" : `<span class="tval">Value <b>${d}</b></span>`}</div></div>`;
+    if (valueTot !== undefined)
+      return workCap(0, false, [
+        ["Salary left", d],
+        ["Proj", d],
+        ["Comb%", d],
+      ]);
+    return `<div class="cap"><div class="capbar"><i style="width:0%"></i></div><div class="capt">${["Salary used", "Salary left", "Proj", "Comb%"].map((l) => `<span>${l} <b>${d}</b></span>`).join("")}</div></div>`;
   }
   const t = totals(men);
   const known = t.salary != null;
@@ -263,29 +273,31 @@ export function capLine(
   const score = (v, f) => (v == null || !men.length ? dash(why) : f(v));
   const work = valueTot !== undefined,
     floor = cash ? floorHtml(men.length ? t.floor : null, { on: builtOn, why, dash, quiet: work }) : "";
+  if (work)
+    return workCap(pct, over, [
+      [
+        "Salary left",
+        over ? `−${money(used - SALARY_CAP)}` : known ? money(SALARY_CAP - used) : dash(why),
+        perOpen == null ? "" : `<em title="Salary left divided by the open slots">Per open slot ${money(perOpen)}</em>`,
+      ],
+      [
+        "Proj",
+        score(t.projection, dec1),
+        `${floor}<em title="Projection per $1,000 of salary used">Value ${score(valueTot, (v) => v.toFixed(2))}</em>`,
+      ],
+      ["Comb%", score(t.own, (v) => v.toFixed(1) + "%")],
+    ]);
   // `short` (the Lineups tab's cards): "Salary $50,000  Left $0  Proj 285.5  Floor 259.4  Own 172.6%", all on one line.
   const parts = [
     short
       ? `<span>Salary <b>${known ? money(t.salary) : dash(why)}</b></span>`
-      : `<span>Salary used <b>${known ? money(t.salary) : dash(why)}</b>${valueTot === undefined ? `<i class="ofcap"> / ${money(SALARY_CAP)}</i>` : `<em class="of">of ${money(SALARY_CAP)}</em>`}</span>`, // the working lineup (valueTot given) sets the cap as its own quiet line
+      : `<span>Salary used <b>${known ? money(t.salary) : dash(why)}</b><i class="ofcap"> / ${money(SALARY_CAP)}</i></span>`,
     over
       ? `<span class="overcap">${short ? "Left" : "Salary left"} <b>−${money(used - SALARY_CAP)}</b></span>`
       : `<span>${short ? "Left" : "Salary left"} <b>${known ? money(SALARY_CAP - used) : dash(why)}</b></span>`,
-    `<span>Proj <b>${score(t.projection, dec1)}</b>${work ? floor : ""}</span>`,
-    ...(floor && !work ? [floor] : []),
+    `<span>Proj <b>${score(t.projection, dec1)}</b></span>`,
+    ...(floor ? [floor] : []),
     `<span class="cown">Comb% <b>${score(t.own, (v) => v.toFixed(1) + "%")}</b></span>`, // cown: a Lineups card with no ownership for any man leaves it off (lineups.css .noown)
-    // The working lineup only: salary left spread over the open slots, a plain average (null: nothing to show).
-    ...(perOpen == null
-      ? []
-      : [
-          `<span class="perop" title="Salary left divided by the open slots">Per open slot <b>${money(perOpen)}</b></span>`,
-        ]),
-    // The working lineup only (valueTot given, a number or null): projection per $1,000 of salary used, as the table's Val.
-    ...(valueTot === undefined
-      ? []
-      : [
-          `<span class="tval" title="Projection per $1,000 of salary used">Value <b>${score(valueTot, (v) => v.toFixed(2))}</b></span>`,
-        ]),
   ];
   return `<div class="cap"><div class="capbar${over ? " over" : ""}"><i style="width:${pct}%"></i></div><div class="capt">${parts.join("")}</div></div>`;
 }

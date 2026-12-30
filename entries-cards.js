@@ -13,16 +13,15 @@
 //   ctl      (id, man, slot) -> the padlock cell's HTML, "" for an empty cell; a man who stays has the lock there instead; without ctl the rows have no such column
 //   lead, right, sub, foot, after   HTML: before the title, at the header's right, under the header, at the foot's right, under the foot; optional
 //   cls, attrs   added to the card's own element; optional
-import { esc, isOutMan } from "./lsw-common.js?v=7a84b685dd42";
-import { ICON } from "./board-util.js?v=7a84b685dd42";
-import { cardRowHtml, shortName } from "./card-row.js?v=7a84b685dd42";
-import { SALARY_CAP, SLOTS } from "./slots.js?v=7a84b685dd42";
-import { isCashSpot } from "./spot-name.js?v=7a84b685dd42";
-import { cash, isEmpty } from "./entries-plan.js?v=7a84b685dd42";
+import { esc, isOutMan } from "./lsw-common.js?v=a88ab51aba71";
+import { ICON } from "./board-util.js?v=a88ab51aba71";
+import { cardRowHtml } from "./card-row.js?v=a88ab51aba71";
+import { SALARY_CAP, SLOTS } from "./slots.js?v=a88ab51aba71";
+import { isCashSpot } from "./spot-name.js?v=a88ab51aba71";
+import { cash, isEmpty } from "./entries-plan.js?v=a88ab51aba71";
 
 export const kindOf = (name) => (isCashSpot(name) ? "cash" : "gpp");
 export const num = (n) => (Number.isFinite(n) ? n.toFixed(1) : "—");
-const LONG = 17; // a longer name ("S. Gilgeous-Alexander") is drawn a little smaller, so it stands whole beside the lock or the OUT mark
 const dash = (why) => `<span title="${esc(why)}">—</span>`;
 const LOCK = `<span class="en-lk" title="His game has started, so he stays">${ICON.lock}</span>`;
 
@@ -45,12 +44,7 @@ function rowHtml(card, ui, slot, id) {
     out: isOutMan(m) || (stays && m.out === true), // one who stays is Out all the same, and marked as every other
     ctl,
     stamp: stays && !card.ctl ? LOCK : "",
-    cls: [
-      stays ? "started" : "",
-      again ? "again" : card.came?.has(id) ? "came" : "",
-      card.dim?.has(id) ? "off" : "",
-      shortName(m.name).length > LONG ? "long" : "",
-    ]
+    cls: [stays ? "started" : "", again ? "again" : card.came?.has(id) ? "came" : "", card.dim?.has(id) ? "off" : ""]
       .filter(Boolean)
       .join(" "),
   });

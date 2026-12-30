@@ -39,6 +39,11 @@ body.light #console .ca-k-P,body.light #console .ca-k-IN,body.light #console .ca
 #console .ca-who.ca-wide{grid-column:span 4}
 #console .ca-who.ca-span{grid-column:span 3}
 #console .ca-d{color:var(--mu)}
+#console .ca-more{padding:0 0.375rem;border:0;background:none;color:var(--bl);font-size:0.8125rem;white-space:nowrap}
+#console .ca-more:hover{text-decoration:underline}
+#console .ca-row.ca-old{background:color-mix(in srgb,var(--tx) 3%,transparent)}
+#console .ca-row.ca-old>:is(time,.ca-who,.ca-k){opacity:0.7}
+@media (pointer:coarse){#console .ca-more{min-height:2.75rem}}
 #console .ca-sides{display:flex;flex-direction:column;margin-top:0.125rem;color:var(--mu);font-size:0.8125rem}
 #console .ca-m{white-space:nowrap;text-align:right;color:var(--mu);font-size:0.8125rem}#console .ca-m b{color:var(--tx);font-size:0.9375rem}
 #console .ca-m.ca-none{color:var(--dim)}

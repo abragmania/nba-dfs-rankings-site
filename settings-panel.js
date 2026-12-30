@@ -1,12 +1,12 @@
 // The optimizer panel's settings (panel.js draws them in its settings block): reading the typed settings into the
 // optimizer's settings, the per-viewer storage of what was typed, the team overrides read from storage, and the
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
-import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=7a84b685dd42";
-import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=7a84b685dd42";
-import { BUILD_ON } from "./floor.js?v=7a84b685dd42";
-import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=7a84b685dd42";
-import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=7a84b685dd42";
-import { readLogic } from "./logic-rules.js?v=7a84b685dd42";
+import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=a88ab51aba71";
+import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=a88ab51aba71";
+import { BUILD_ON } from "./floor.js?v=a88ab51aba71";
+import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=a88ab51aba71";
+import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=a88ab51aba71";
+import { readLogic } from "./logic-rules.js?v=a88ab51aba71";
 
 const N = SLOTS.length;
 // No min salary setting (Adam's ruling, 2026-10-29): an older stored minSalary is ignored because FIELDS leaves it out.
@@ -605,6 +605,21 @@ export function limitsSummary(raw, overrides = {}, held = {}) {
   return { text: parts.length ? parts.join(", ") : "none", bad: unsaved > 0 };
 }
 
+/** What the folded Build settings line says is set: the limits, GPP's ownership rules and his rules, only those he has; "" with nothing set. limits: limitsSummary's; own: how many ownership rules;
+ *  rules: rulesSummary's. { text, bad }. Pure. */
+export function setLine(limits, own, rules) {
+  const has = (s) => s.text !== "none";
+  return {
+    text: [
+      has(limits) ? `limits: ${limits.text}` : "",
+      own ? `ownership: ${own}` : "",
+      has(rules) ? `rules: ${rules.text}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    bad: limits.bad || rules.bad,
+  };
+}
 /** A block's one-line header, a button that opens and closes it in place: the title, what is set, the arrow. */
 export function blockHead(k, title, sum, open, bad = false) {
   return `<button class="blkh" data-op="blk" data-k="${k}" aria-expanded="${open}" title="${esc(title)}: ${open ? "hide" : "show"}"><span class="blkt">${esc(title)}</span><span class="blks${bad ? " bad" : ""}" data-sum="${k}">${esc(sum)}</span><i>${open ? "▾" : "▸"}</i></button>`;

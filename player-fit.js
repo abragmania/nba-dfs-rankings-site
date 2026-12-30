@@ -5,8 +5,8 @@
 // list's (holdToShown), so a long Out man's name no longer widens the table; the Out and All views widen the Player column and the table by what their names
 // need (playerColPlan), so no name is ever clipped, and the In view goes back to the held widths.
 
-import { IPAD_QUERY } from "./columns.js?v=7a84b685dd42";
-import { fitList } from "./fit-names.js?v=7a84b685dd42";
+import { IPAD_QUERY } from "./columns.js?v=a88ab51aba71";
+import { fitList } from "./fit-names.js?v=a88ab51aba71";
 
 /** A mouse window with the Optimizer beside the list, which may be too narrow for every column (optimizer-panel.css). */
 const BESIDE_QUERY = "(pointer:fine) and (min-width:1180px) and (max-width:1830px)";
@@ -158,7 +158,7 @@ export function snapListBox() {
   fitRowNames();
 }
 
-/** On an iPad the Player column is held narrow: where any name on show does not fit, every one is drawn as "K. Caldwell-Pope", one form down the list, never cut (fit-names.js fitList). Each
+/** On an iPad the Player column is held narrow: where more than a few names do not fit, every one is drawn as "K. Caldwell-Pope"; a long one or two are shortened alone (fit-names.js fitMen). Each
  *  name button keeps his whole name in data-fit, read from the button the first time it is seen. */
 function fitRowNames() {
   const body = document.getElementById("tbody");

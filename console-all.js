@@ -1,10 +1,10 @@
 // The Console's "All teams" news page and the cleaned fact rows (Adam 2:58-3:25 PM 11-17: "on the all teams page, I just want a list of news -- with the option to filter by team"; the News tab is gone).
 // Pure strings, tested in node; console.js puts them on the page and owns the clicks (data-ca-filter, data-ca-dismiss, data-team-go, data-go-all). The facts are news-facts.js's, the data newsModel's:
 // no second source. Main view: the list and its team filter only; every count of what was folded, unusable or still being watched is one muted line at the foot (G62, G64). Look: console-all.css (ca-).
-import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=7a84b685dd42"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
-import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=7a84b685dd42";
-import { timeLabel, noReadLine } from "./news-model.js?v=7a84b685dd42";
-import { footNotes, splitLines } from "./foot-notes.js?v=7a84b685dd42";
+import { esc, logo, nameOpen, outNameOpen } from "./board-util.js?v=a88ab51aba71"; // no team logos on the filter chips: they were taken for the top-level team switcher (Adam 10:56 AM 12-02); each man's row carries his (R72, 12-25)
+import { CONFLICT_HOLD_MIN } from "./news-facts.js?v=a88ab51aba71";
+import { timeLabel, noReadLine } from "./news-model.js?v=a88ab51aba71";
+import { footNotes, splitLines } from "./foot-notes.js?v=a88ab51aba71";
 
 const KIND_TITLE = {
   OUT: "Out",
@@ -63,8 +63,9 @@ function noteHtml(f) {
 /**
  * One fact as a row. opts: { team: true on the landing (a team cell that opens that team's page), compact: true in a team's own strip (two lines, no team cell) }.
  * A source conflict ("Your call") carries the page's hide X (data-ca-dismiss), the one resolve control the lineup news has.
+ *  more: a button after his words (his earlier news, landingHtml); older: an earlier row, shown under his newest.
  */
-export function factRow(f, { team = true, compact = false } = {}) {
+export function factRow(f, { team = true, compact = false, more = "", older = false } = {}) {
   const k = f.kind,
     chip = `<span class="ca-k ca-k-${esc(k)}" title="${esc(KIND_TITLE[k] ?? k)}">${esc(CHIP_WORD[k] ?? k)}</span>`;
   const react = f.conflict
@@ -78,8 +79,8 @@ export function factRow(f, { team = true, compact = false } = {}) {
   const span = !compact && !wide && !f.conflict && !f.react && !f.mins;
   const who =
     f.plain != null
-      ? `<span class="ca-who${wide ? " ca-wide" : span ? " ca-span" : ""}" title="${esc(f.title ?? f.plain)}">${noteHtml(f)}${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
-      : `<span class="ca-who${span ? " ca-span" : ""}" title="${esc(f.title ?? "")}">${manName(f)}${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}</span>`;
+      ? `<span class="ca-who${wide ? " ca-wide" : span ? " ca-span" : ""}" title="${esc(f.title ?? f.plain)}">${noteHtml(f)}${more}${f.sides?.length ? `<span class="ca-sides">${f.sides.map((s) => `<span>${esc(s)}</span>`).join("")}</span>` : ""}</span>`
+      : `<span class="ca-who${span ? " ca-span" : ""}" title="${esc(f.title ?? "")}">${manName(f)}${f.detail ? ` <span class="ca-d">${esc(f.detail)}</span>` : ""}${more}</span>`;
   const tm = f.team
     ? `<button type="button" class="ca-tm" data-team-go="${esc(f.team)}" title="Open ${esc(f.team)}'s console page">${logo(f.team, "xs")}<b>${esc(f.team)}</b></button>`
     : '<span class="ca-tm ca-none">—</span>';
@@ -88,7 +89,7 @@ export function factRow(f, { team = true, compact = false } = {}) {
   const time = `<time>${esc(at ?? "—")}</time>`;
   if (compact)
     return `<div class="ca-row ca-c${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${who}${f.conflict ? "" : minsHtml(f.mins)}<span class="ca-sub">${react}${chipsHtml(f.srcs)}</span></div>`;
-  return `<div class="ca-row${f.conflict ? " ca-conf" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${team ? tm : ""}${who}${wide ? "" : `${span ? "" : `${f.conflict ? "<span></span>" : minsHtml(f.mins)}<span class="ca-re">${react}</span>`}<span class="ca-srcs">${chipsHtml(f.srcs)}</span>`}</div>`;
+  return `<div class="ca-row${f.conflict ? " ca-conf" : ""}${older ? " ca-old" : ""}" data-team="${esc(f.team ?? "")}">${time}${chip}${team ? tm : ""}${who}${wide ? "" : `${span ? "" : `${f.conflict ? "<span></span>" : minsHtml(f.mins)}<span class="ca-re">${react}</span>`}<span class="ca-srcs">${chipsHtml(f.srcs)}</span>`}</div>`;
 }
 
 /** The team bar's first chip, inserted into the console's own bar (console-depth.js switcherHtml, which this module does not edit): "All teams", lit while that page is on show. */
@@ -154,15 +155,47 @@ export const teamsOf = (model, order = []) => {
     .map(([t]) => t); // the console's own team bar order when given
 };
 
+/** The man a fact is about, or null: a confirmed five, a source conflict (it waits on Adam) and a line about no one man stand alone. */
+function manKey(f) {
+  if (f.conflict || f.five || !f.team) return null;
+  const name = f.plain == null ? f.name : NOTED.exec(f.plain)?.[1];
+  return name ? `${f.team}|${name.toLowerCase()}` : null;
+}
+/** The facts as one line a man (design idea B25): [{ f, key, earlier }], f his newest and earlier the rest, newest first, each line where his newest stands. Pure. */
+export function byMan(facts) {
+  const seen = new Map(),
+    out = [];
+  for (const f of facts) {
+    const key = manKey(f),
+      was = key && seen.get(key);
+    if (was) {
+      was.earlier.push(f);
+      continue;
+    }
+    const line = { f, key, earlier: [] };
+    if (key) seen.set(key, line);
+    out.push(line);
+  }
+  return out;
+}
+function lineHtml({ f, key, earlier }, opened) {
+  if (!earlier.length) return factRow(f);
+  const open = opened.has(key),
+    more = ` <button type="button" class="ca-more" data-ca-man="${esc(key)}" aria-expanded="${open}">${open ? "hide earlier" : `+${earlier.length} earlier`}</button>`;
+  return factRow(f, { more }) + (open ? earlier.map((x) => factRow(x, { older: true })).join("") : "");
+}
+
 /**
  * The All teams page. V: newsView's answer { model, F, notes, problem }; filter: a team code or "" for all (a team that is not on the slate counts as all). The chip row is the filter; the list is the facts.
  * pagesOpen: the team bar above is unfolded. The phone folds it behind the header's "Team pages" button (phone.css), so one team filter is in view and the news starts high; wider screens show the bar and no button.
+ * opened: the men (byMan keys) whose earlier news is on show.
  */
-export function landingHtml(V, filter = "", order = [], pagesOpen = false) {
+export function landingHtml(V, filter = "", order = [], pagesOpen = false, opened = new Set()) {
   const teams = teamsOf(V.model, order),
     sel = teams.includes(filter) ? filter : "";
-  const count = (t) => V.F.facts.filter((f) => f.team === t).length,
-    all = V.F.facts.length;
+  const lines = byMan(V.F.facts),
+    count = (t) => lines.filter((l) => l.f.team === t).length,
+    all = lines.length;
   const chips = [
     `<button type="button" class="ca-chip${sel ? "" : " on"}" data-ca-filter="">All <b>${all}</b></button>`,
     ...teams.map(
@@ -170,9 +203,9 @@ export function landingHtml(V, filter = "", order = [], pagesOpen = false) {
         `<button type="button" class="ca-chip${t === sel ? " on" : ""}${count(t) ? "" : " ca-quiet"}" data-ca-filter="${esc(t)}" title="${esc(t)}: ${plural(count(t), "item")}">${esc(t)} <b>${count(t)}</b></button>`,
     ),
   ].join("");
-  const shown = sel ? V.F.facts.filter((f) => f.team === sel) : V.F.facts;
+  const shown = sel ? lines.filter((l) => l.f.team === sel) : lines;
   const rows =
-    shown.map((f) => factRow(f)).join("") ||
+    shown.map((l) => lineHtml(l, opened)).join("") ||
     `<div class="ca-empty">${sel ? `No lineup news for ${esc(sel)} tonight.` : "No lineup news tonight."}</div>`;
   return (
     `<section class="ca"><header class="ca-h"><h1>Tonight's lineup news</h1><span class="ca-n">newest first · ${sel ? `${esc(sel)} only · ` : ""}${plural(shown.length, "item")}</span><button type="button" class="ca-pages" data-ca-pages="1" aria-expanded="${pagesOpen}">Team pages</button></header>` +

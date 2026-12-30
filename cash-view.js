@@ -5,36 +5,41 @@
 // What he presses on a man, Lock, Exclude, In or Out, is a list in this page's memory and nothing else (cash-temp.js): no other tab reads it, no press saves anything, and leaving the screen and
 // coming back keeps it until Start over, another slate or a reload. The one thing that saves is Use as my working lineup, through the panel's own path.
 // The search is asked of the server only when what it reads changes (cash-share.js), in two steps: the untouched board, which the changes are compared with, then the same board with his changes.
-import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=7a84b685dd42";
-import { createShareAsk } from "./cash-share.js?v=7a84b685dd42";
-import { cashContext, screenNotes } from "./cash-notes.js?v=7a84b685dd42";
-import { placeByPosition, COLUMNS } from "./cash-place.js?v=7a84b685dd42";
+import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=a88ab51aba71";
+import { createShareAsk } from "./cash-share.js?v=a88ab51aba71";
+import { cashContext, screenNotes } from "./cash-notes.js?v=a88ab51aba71";
+import { placeByPosition, COLUMNS } from "./cash-place.js?v=a88ab51aba71";
 import {
   stageHtml,
+  mustHtml,
+  mustOpenHtml,
   stageCardHtml,
   heroHtml,
   rowHtml,
   slimHtml,
+  isThin,
+  thinHtml,
+  thinOpenHtml,
   satHtml,
   columnHtml,
   quietColumnHtml,
   SHOWN,
   noteText,
-} from "./cash-cards.js?v=7a84b685dd42";
-import { IPAD_QUERY } from "./columns.js?v=7a84b685dd42";
-import { footHtml } from "./cash-foot.js?v=7a84b685dd42";
-import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=7a84b685dd42";
-import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=7a84b685dd42";
-import { createWhatifLayer } from "./whatif-page.js?v=7a84b685dd42";
-import { MAX_LAYER } from "./whatif-layer.js?v=7a84b685dd42";
-import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=7a84b685dd42";
-import { tipSpan } from "./check-clock.js?v=7a84b685dd42";
-import { inMode } from "./mode-rows.js?v=7a84b685dd42";
-import { filterPlayers } from "./filters.js?v=7a84b685dd42";
-import { fitNames, nameForms } from "./fit-names.js?v=7a84b685dd42";
-import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=7a84b685dd42";
-import { createHeads } from "./head-src.js?v=7a84b685dd42";
-import { createOddsClock } from "./q-odds.js?v=7a84b685dd42";
+} from "./cash-cards.js?v=a88ab51aba71";
+import { IPAD_QUERY } from "./columns.js?v=a88ab51aba71";
+import { footHtml } from "./cash-foot.js?v=a88ab51aba71";
+import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=a88ab51aba71";
+import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=a88ab51aba71";
+import { createWhatifLayer } from "./whatif-page.js?v=a88ab51aba71";
+import { MAX_LAYER } from "./whatif-layer.js?v=a88ab51aba71";
+import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=a88ab51aba71";
+import { tipSpan } from "./check-clock.js?v=a88ab51aba71";
+import { inMode } from "./mode-rows.js?v=a88ab51aba71";
+import { filterPlayers } from "./filters.js?v=a88ab51aba71";
+import { fitMen, fitNames } from "./fit-names.js?v=a88ab51aba71";
+import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=a88ab51aba71";
+import { createHeads } from "./head-src.js?v=a88ab51aba71";
+import { createOddsClock } from "./q-odds.js?v=a88ab51aba71";
 
 const TAB_COLUMNS = { ALL: COLUMNS, UTIL: COLUMNS, G: ["PG", "SG"], F: ["SF", "PF"] };
 /** The columns a position chip shows, and whether each is shown whole. Pure. */
@@ -110,6 +115,7 @@ export function createCashView({
       near: null,
       good: null,
       open: new Set(),
+      wide: new Set(), // the men in no best lineup whose thin line Adam opened
       column: new Map(),
       stands: false,
       shown: null,
@@ -396,6 +402,14 @@ export function createCashView({
     // An iPad draws every play as the same compact card (no bigger one heading a column), and says a teammate's "X OUT" line once for a team, on its first card
     const flat = globalThis.matchMedia?.(IPAD_QUERY).matches === true,
       said = new Set();
+    // a phone draws a lock as two lines above the best lineup, its card behind the arrow
+    const phone = globalThis.document?.body?.classList?.contains?.("phone") === true,
+      lockCard = (e) =>
+        !phone
+          ? stageCardHtml(e, notesOf(e), x)
+          : st.wide.has(String(e.r.p.dk_id))
+            ? mustOpenHtml(e, notesOf(e), x)
+            : mustHtml(e, x);
     const cardNotes = (e) =>
       notesOf(e).filter((n) => {
         const text = noteText([n]),
@@ -406,7 +420,12 @@ export function createCashView({
     const html = {
       slim: slimHtml,
       hero: (e) => (flat ? rowHtml : heroHtml)(e, cardNotes(e), x),
-      row: (e) => rowHtml(e, cardNotes(e), x),
+      row: (e) =>
+        !isThin(e.r, x)
+          ? rowHtml(e, cardNotes(e), x)
+          : st.wide.has(String(e.r.p.dk_id))
+            ? thinOpenHtml(e, cardNotes(e), x)
+            : thinHtml(e, x),
       sat: (p) => satHtml(p, x),
     };
     const cols = shown.map(({ pos, open }) =>
@@ -424,7 +443,7 @@ export function createCashView({
     const down = got.error && OUT_OF_REACH.test(got.error) ? "the app could not be reached" : got.error;
     paintDeck(
       !quiet,
-      `${quiet ? "" : stageHtml(locks, (e) => stageCardHtml(e, notesOf(e), x))}<div class="ck-cols" style="--cols:${shown.length}">${cols.join("")}</div>` +
+      `${quiet ? "" : stageHtml(locks, lockCard)}<div class="ck-cols" style="--cols:${shown.length}">${cols.join("")}</div>` +
         footHtml(res, {
           open: st.notes,
           report: S.slate.nba_report ?? null,
@@ -503,15 +522,11 @@ export function createCashView({
     });
     fit();
   }
-  /** Fits the names. The screen (cards and best lineup) takes one form: every name whole, or every one "N. Last" where any one does not fit at its full size. */
+  /** Fits the names. The screen (cards and best lineup) is one list: whole names, a long one or two shortened alone (fit-names.js fitMen). */
   function fit() {
     // the stage's large card reads as the whole name already: his first name on its own line, the surname under it
     for (const stage of el.querySelectorAll(".ck-stage")) fitNames(stage);
-    const names = [el, side].flatMap((root) => [...root.querySelectorAll("[data-fit]:not([data-fit-last])")]);
-    for (const b of names) b.textContent = b.dataset.fit;
-    if (!names.some((b) => b.scrollWidth > b.clientWidth)) return;
-    for (const b of names)
-      b.textContent = /\s/.test(b.dataset.fit.trim()) ? nameForms(b.dataset.fit)[1] : b.dataset.fit;
+    fitMen([el, side].flatMap((root) => [...root.querySelectorAll("[data-fit]:not([data-fit-last])")]));
   }
 
   const rems = (px) => (px > 0 ? `${px / (16 * remScale())}rem` : "");
@@ -596,10 +611,12 @@ export function createCashView({
     draw();
   }
   function onPress(e, from) {
-    const t = e.target.closest("[data-ck],[data-ckall],[data-ckover],[data-ckbring],[data-ckuse],[data-ckrerun]");
+    const t = e.target.closest(
+      "[data-ck],[data-ckall],[data-ckwide],[data-ckover],[data-ckbring],[data-ckuse],[data-ckrerun]",
+    );
     if (!t || t.disabled) return;
     st.from = from;
-    const { ck, man, ckall } = t.dataset;
+    const { ck, man, ckall, ckwide } = t.dataset;
     if (ck) {
       const next = press(st.list, ck, man, { questionable: questionable(man) }),
         unlocked = ck === "out" && has(st.list, "lock", man) && has(next, "out", man);
@@ -607,6 +624,9 @@ export function createCashView({
       else change(next, unlocked ? [`${nameOf(man)} was locked; he is out, so the lock is off.`] : []);
     } else if (ckall) {
       if (!st.open.delete(ckall)) st.open.add(ckall);
+      draw();
+    } else if (ckwide) {
+      if (!st.wide.delete(ckwide)) st.wide.add(ckwide);
       draw();
     } else if ("ckrerun" in t.dataset) rerun();
     else if ("ckover" in t.dataset) change([]);

@@ -1,14 +1,14 @@
 // The board page's drawing of the header, games strip, Player list head and rows, moved out of board.js.
-import { keepFocus } from "./board-util.js?v=7a84b685dd42";
-import { inPoolView } from "./pool-view.js?v=7a84b685dd42";
-import { fitGameStrip } from "./games-fit.js?v=7a84b685dd42";
-import { fitPlayerCol } from "./player-fit.js?v=7a84b685dd42";
-import { sortNote } from "./columns.js?v=7a84b685dd42";
-import { valueScale, floorValue, headHtml, rowEntries, comparePlayers, minSourceOf } from "./player-table.js?v=7a84b685dd42";
-import { filterPlayers } from "./filters.js?v=7a84b685dd42";
-import { oppOpen } from "./opp-view.js?v=7a84b685dd42";
-import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=7a84b685dd42";
-import { renderSources } from "./board-load.js?v=7a84b685dd42";
+import { keepFocus, slateRefMs } from "./board-util.js?v=a88ab51aba71";
+import { inPoolView } from "./pool-view.js?v=a88ab51aba71";
+import { fitGameStrip } from "./games-fit.js?v=a88ab51aba71";
+import { fitPlayerCol } from "./player-fit.js?v=a88ab51aba71";
+import { sortNote } from "./columns.js?v=a88ab51aba71";
+import { valueScale, floorValue, headHtml, rowEntries, begunMen, comparePlayers, minSourceOf } from "./player-table.js?v=a88ab51aba71";
+import { filterPlayers } from "./filters.js?v=a88ab51aba71";
+import { oppOpen } from "./opp-view.js?v=a88ab51aba71";
+import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=a88ab51aba71";
+import { renderSources } from "./board-load.js?v=a88ab51aba71";
 import {
   $,
   colourOf,
@@ -37,7 +37,7 @@ import {
   renderFilterMarks,
   renderChips,
   editors,
-} from "./board.js?v=7a84b685dd42";
+} from "./board.js?v=a88ab51aba71";
 
 // ---------- header ----------
 export const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)
@@ -135,6 +135,11 @@ export function renderRows() {
     oppOpen,
     marks: boardMarks.of,
     no,
+    begun: begunMen(
+      S.players,
+      Date.now(),
+      slateRefMs(S.name) ?? Date.now(),
+    ) /* started men are dimmed while others are still to play */,
     picksUnknown: livePicks().unreadable ?? null,
   }; // oppOpen: his opponent breakdown open under his row; a started team's Min and DK/m TON stay typeable (Adam 7:08 PM 12-17)
   editors.around(() =>

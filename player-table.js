@@ -13,17 +13,18 @@ import {
   hisProj,
   hisMin,
   boardTyped,
-} from "./board-util.js?v=7a84b685dd42";
-import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=7a84b685dd42";
-import { rowPin } from "./lateswap-panel.js?v=7a84b685dd42";
-import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=7a84b685dd42";
-import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=7a84b685dd42";
-import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=7a84b685dd42";
-import { adjText } from "./console-engine.js?v=7a84b685dd42";
-import { stepHtml, wholeText } from "./min-step.js?v=7a84b685dd42";
-import { tgMin } from "./lineup-proposals.js?v=7a84b685dd42";
-import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=7a84b685dd42";
-import { noCellHtml, noTagHtml } from "./no-picks.js?v=7a84b685dd42";
+  tipMs,
+} from "./board-util.js?v=a88ab51aba71";
+import { bumpControlHtml, bumpFigureHtml } from "./bump-control.js?v=a88ab51aba71";
+import { rowPin } from "./lateswap-panel.js?v=a88ab51aba71";
+import { oppCellInner, paceCellInner, oppStripHtml, oppSort, paceSort } from "./opp-view.js?v=a88ab51aba71";
+import { tonightRate, isNum, projAside, doubtfulNow, outFor, valuePer1k } from "./figures.js?v=a88ab51aba71";
+import { starterChipHtml, undoChipHtml, adjTagHtml } from "./board-marks.js?v=a88ab51aba71";
+import { adjText } from "./console-engine.js?v=a88ab51aba71";
+import { stepHtml, wholeText } from "./min-step.js?v=a88ab51aba71";
+import { tgMin } from "./lineup-proposals.js?v=a88ab51aba71";
+import { BACK_MISSED, BACK_PLAYED, FEW_GAMES, FEW_ROLE_GAMES, smallSampleOf } from "./small-sample.js?v=a88ab51aba71";
+import { noCellHtml, noTagHtml } from "./no-picks.js?v=a88ab51aba71";
 
 /**
  * The Value column's scale for tonight (Adam 5:27 PM 12-10: a smooth scale relative to the night, no top-N buckets). Pure; computed once per render over the whole slate.
@@ -615,7 +616,20 @@ export function rowHtml(p, keys, x) {
         return figCell(k, p, { ...x, why });
     }
   };
-  return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${outFor(p, { engine: true }) ? " isout" : ""}${doubtfulNow(p) ? " isdoubt" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${L ? " pk" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="His game has started: Late optimize will not add him. If he is in your entry, press his lock on the tab of his DraftKings spot"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
+  return `<tr class="team${lk ? " locked" : ""}${ex ? " excl" : ""}${outFor(p, { engine: true }) ? " isout" : ""}${doubtfulNow(p) ? " isdoubt" : ""}${no ? " isno" : ""}${gone ? " started" : ""}${!L && x.begun?.has(p.dk_id) ? " begun" : ""}${L ? " pk" : why ? " blk" : " pk"}${x.inl?.has(p.dk_id) ? " inl" : ""}" data-row="${id}" style="--t1:${c.t1};--t2:${c.t2}"${gone ? ` title="His game has started: Late optimize will not add him. If he is in your entry, press his lock on the tab of his DraftKings spot"` : why ? ` title="${esc(why)}"` : ""}>${keys.map((k, i) => addClass(cell(k), famClass(keys, i))).join("")}</tr>`;
+}
+
+/** The men whose game has started, while another game of the slate has not: a Set of dk_ids. Empty before the first tip and once every game has started, so a finished slate reads
+ *  plainly; a tip nobody can read counts as not started. Pure. */
+export function begunMen(players, nowMs, refMs = nowMs) {
+  const begun = new Set();
+  let waiting = 0;
+  for (const p of players ?? []) {
+    const t = tipMs(p.tip, refMs);
+    if (t != null && t <= nowMs) begun.add(p.dk_id);
+    else waiting++;
+  }
+  return waiting ? begun : new Set();
 }
 
 /** The table body's entries for one man (row-patch.js draws each as one element): his row, then his opponent breakdown when it is open and the Opp column is shown

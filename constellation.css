@@ -298,7 +298,6 @@ body.light #constellation :is(.cv-plus,.cv-q,.cv-tier.c,.cv-tp.t1,.cv-btn.go:not
 /* a planet's name keeps its two lines: a hyphenated surname made a third that ran into the planet under it */
 @media (min-width:1101px){
   #constellation .cv-pl.big .cv-ln b,#constellation .cv-star .fn{white-space:pre}
-  #constellation .cv-star.full .fn.huge{font-size:0.5rem}
 }
 /* The desktop (1400 and wider; the iPad keeps its own layout): the map at 44% of the width; at its right Your lineup beside its totals, and under both the three suggested finishes side by side as lineup cards */
 @media (min-width:1400px){

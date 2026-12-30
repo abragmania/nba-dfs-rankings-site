@@ -3,14 +3,14 @@
 // left for a C": constellation-math.js fitFor), the node's state classes the rest. Figures come from constellation-rows.js; the face is cash-cards.js's own; the S / B mark is board-marks.js's; the minutes-limit
 // chip and injury badge are board-util.js's; the per-stat opponent chips are opp-view.js's, shaded as on the player card (green a defense to target, red a tough one). A name or a face opens the player card
 // (data-dk-id: board.js's one handler); the + button locks him (data-cvlock).
-import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=7a84b685dd42";
-import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=7a84b685dd42";
-import { faceHtml } from "./cash-cards.js?v=7a84b685dd42";
-import { LOCK_WORDS } from "./cash-rank.js?v=7a84b685dd42";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=7a84b685dd42";
-import { oppChipsHtml } from "./opp-view.js?v=7a84b685dd42";
-import { SLOTS } from "./slots.js?v=7a84b685dd42";
-import { colOf, TIER_NAMES } from "./constellation-math.js?v=7a84b685dd42";
+import { esc, money, questionBadge, mrChip, logo, nameOpen, wholeText } from "./board-util.js?v=a88ab51aba71";
+import { oddsLabel, oddsLine, oddsHover } from "./q-odds.js?v=a88ab51aba71";
+import { faceHtml } from "./cash-cards.js?v=a88ab51aba71";
+import { LOCK_WORDS } from "./cash-rank.js?v=a88ab51aba71";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=a88ab51aba71";
+import { oppChipsHtml } from "./opp-view.js?v=a88ab51aba71";
+import { SLOTS } from "./slots.js?v=a88ab51aba71";
+import { colOf, TIER_NAMES } from "./constellation-math.js?v=a88ab51aba71";
 
 export const K = (n) => `$${(n / 1000).toFixed(1)}K`;
 /** Money left: whole dollars under a thousand ("$100", not "$0.1K"), else K's form. Pure. */
@@ -180,7 +180,7 @@ export function starInner(slot, r, nMen, ghost, src) {
         .split("\n")
         .map((line) => line.length),
     );
-    return `<span class="cv-sa">${faceHtml(r.p, src)}</span><div class="lab">${logo(r.p.team)}${slot}</div><div class="fn${most > 9 ? " long" : ""}${most > 14 ? " huge" : ""}" title="${esc(r.p.name)} ${esc(r.p.oppText ?? "")}">${esc(twoLines(r.p.name))}</div><div class="fs"><b>${K(r.p.salary)}</b> · ${f1(r.v.proj)}</div>`;
+    return `<span class="cv-sa">${faceHtml(r.p, src)}</span><div class="lab">${logo(r.p.team)}${slot}</div><div class="fn${most > 9 ? " long" : ""}" title="${esc(r.p.name)} ${esc(r.p.oppText ?? "")}">${esc(twoLines(r.p.name))}</div><div class="fs"><b>${K(r.p.salary)}</b> · ${f1(r.v.proj)}</div>`;
   }
   return `<div class="lab">${slot}</div>${ghost ? `<div class="gh" title="${esc(ghost.name)}">${esc(twoLines(ghost.name))}?</div>` : `<div class="fs">${nMen} men</div>`}`;
 }

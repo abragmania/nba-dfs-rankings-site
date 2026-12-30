@@ -2,13 +2,13 @@
 // slim gold lines, the best other play as a big card and the rest as compact rows, then "N more"; a man Adam sits here is struck out at the column's foot. Pure strings, drawn by cash-view.js and
 // tested in node. Every man carries the same four buttons, Lock, Exclude, In and Out (cash-temp.js): they change this screen alone, so they never use the Player list's data-lock and data-excl,
 // which save. A name is fitted to its place on the page, never cut (fit-names.js reads data-fit).
-import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=7a84b685dd42";
-import { isNum, valuePer1k } from "./figures.js?v=7a84b685dd42";
-import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=7a84b685dd42";
-import { floorPer1k } from "./floor.js?v=7a84b685dd42";
-import { oddsLine, oddsHover } from "./q-odds.js?v=7a84b685dd42";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=7a84b685dd42";
-import { stepHtml } from "./min-step.js?v=7a84b685dd42";
+import { esc, money, logo, ICON, questionBadge, wholeText } from "./board-util.js?v=a88ab51aba71";
+import { isNum, valuePer1k } from "./figures.js?v=a88ab51aba71";
+import { LOCK_WORDS, sharePct, shareWords } from "./cash-rank.js?v=a88ab51aba71";
+import { floorPer1k } from "./floor.js?v=a88ab51aba71";
+import { oddsLine, oddsHover } from "./q-odds.js?v=a88ab51aba71";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=a88ab51aba71";
+import { stepHtml } from "./min-step.js?v=a88ab51aba71";
 
 /** How many men a column shows under its locks before "N more": the big card and these many rows. With a stage above, one row fewer. */
 export const SHOWN = Object.freeze({ plain: 5, stage: 4 });
@@ -161,6 +161,18 @@ export function stageCardHtml(e, notes, x) {
     `<div class="ck-why"><b>${esc(why.head)}</b>${esc(why.text)}</div>${buttonsHtml(r, x)}<div class="ck-big">${figsHtml(p)}</div></div></div></article>`
   );
 }
+/** A lock on a phone (design idea B33): two lines, his name and share over his projection, salary and ownership, the whole card behind the arrow. Pure. */
+export const mustHtml = (e, x) => {
+  const { r } = e,
+    p = r.p;
+  return (
+    `<article class="ck-two${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div>${ICON.lock}${nameHtml(p)}${badges(r, x)}<b title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</b></div>` +
+    `<div>${teamHtml(p)}<span><b>${f1(p.projection)}</b> proj</span><span>${sal(p)}</span><span title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b> own</span></div>${wideButton(p, false)}</article>`
+  );
+};
+/** The same lock opened: the full card, with the line that folds it again. Pure. */
+export const mustOpenHtml = (e, notes, x) =>
+  `<div class="ck-twoopen">${stageCardHtml(e, notes, x)}${wideButton(e.r.p, true)}</div>`;
 /** The stage: one to four lock cards sharing the row; nothing at all with no locks. Pure. */
 export const stageHtml = (entries, card) =>
   entries.length
@@ -176,16 +188,29 @@ export function heroHtml(e, notes, x) {
     `<div class="ck-nm">${nameHtml(p)}</div><div class="ck-sub">${posHtml(p)}${roleChip(p, x)}<span class="ck-sal">${sal(p)}</span></div><div class="ck-fg">${figsHtml(p)}</div>${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</article>`
   );
 }
-/** A compact row. Pure. */
-export function rowHtml(e, notes, x) {
+/** A compact row. shutHtml: the line that folds a man of thinHtml again. Pure. */
+export function rowHtml(e, notes, x, shutHtml = "") {
   const { r } = e,
     p = r.p;
   return (
     `<article class="ck-row${marks(p, x)}" data-ckman="${esc(p.dk_id)}"${tint(p, x)}><div class="ck-side">${cutHtml(p, x.head(p))}<span>${sal(p)}</span><span class="ck-own" title="${esc(ownTitle(p))}"><b>${pct0(p.proj_own)}</b> own</span></div><div class="ck-mid"><div class="ck-nm">${nameHtml(p)}</div><div class="ck-sub">${teamHtml(p)}${posHtml(p)}${roleChip(p, x)}<i class="ck-tags">${badges(r, x)}</i><strong title="${esc(shareTitle(r, x.n ?? null))}">${r.score === null ? "…" : sharePct(r.score)}</strong></div>` +
     `<div class="ck-ln"><span><b>${f1(p.projection)}</b> proj</span><span title="${esc(p.floor_why ?? "")}"><b>${f1(p.floor)}</b> floor</span><span class="ck-mn">${minStepHtml(p)}</span></div><div class="ck-bar"><i style="width:${r.score === null ? 0 : Math.round(r.score * 1000) / 10}%"></i></div>` +
-    `${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}</div></article>`
+    `${oddsHtml(r.question?.odds)}${notes.length ? `<div class="ck-note" title="${esc(noteText(notes))}">${noteHtml(notes[0])}</div>` : ""}${buttonsHtml(r, x)}${shutHtml}</div></article>`
   );
 }
+/** Whether a man is drawn as one thin line: his share of tonight's best lineups shows as 0% and Adam has not locked or excluded him here. Pure. */
+export const isThin = (r, x) =>
+  r.score !== null &&
+  Math.round(r.score * 100) === 0 &&
+  !x.has("lock", String(r.p.dk_id)) &&
+  !x.has("excl", String(r.p.dk_id));
+const wideButton = (p, open) =>
+  `<button class="ck-wide" data-ckwide="${esc(p.dk_id)}" aria-expanded="${open}" title="${open ? "Back to one line" : "His figures and buttons"}" aria-label="${open ? "Close" : "Open"}: ${esc(p.name)}">${open ? "Close" : "▾"}</button>`;
+/** A man in none of the best lineups: one thin line (design idea B11), his card behind the arrow. Pure. */
+export const thinHtml = (e, x) =>
+  `<div class="ck-thin" data-ckman="${esc(e.r.p.dk_id)}"${tint(e.r.p, x)}>${teamHtml(e.r.p)}${nameHtml(e.r.p)}${badges(e.r, x)}<span>${sal(e.r.p)}</span><span title="${esc(shareTitle(e.r, x.n ?? null))}">${sharePct(e.r.score)}</span>${wideButton(e.r.p, false)}</div>`;
+/** The same man opened. Pure. */
+export const thinOpenHtml = (e, notes, x) => rowHtml(e, notes, x, wideButton(e.r.p, true));
 /** A lock in his own column: one slim gold line, his name opening his panel, his minutes stepper at its end. Pure. */
 export const slimHtml = (e) =>
   `<div class="ck-slim"><b>L${e.lockNo}</b>${teamHtml(e.r.p)}${nameHtml(e.r.p)}<span>${sharePct(e.r.score)}</span>${minStepHtml(e.r.p)}</div>`;
