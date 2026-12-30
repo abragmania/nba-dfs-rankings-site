@@ -8,17 +8,17 @@
 // The state (which player, which log) lives in createCardState and the markup in cardHtml, both DOM-free so the swap
 // rule is tested: opening a player shows Loading at once, and a log that arrives for a panel since closed or swapped is
 // dropped (its request is also aborted).
-import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=99a4bf66b2f6";
-import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=99a4bf66b2f6";
-import { shortDay, absenceSpan } from "./absence-view.js?v=99a4bf66b2f6";
-import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=99a4bf66b2f6";
-import { wireChart } from "./card-chart.js?v=99a4bf66b2f6";
-import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=99a4bf66b2f6";
-import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=99a4bf66b2f6";
-import { stripInfoHtml } from "./card-strip.js?v=99a4bf66b2f6";
-import { bioHtml } from "./card-bio.js?v=99a4bf66b2f6";
-import { cutHtml } from "./cash-cards.js?v=99a4bf66b2f6";
-import { starterChipHtml, tonightChip } from "./board-marks.js?v=99a4bf66b2f6";
+import { esc, logo, ICON, statusBadge, focusSelector, restDot, wholeText, shortTime, topStamps } from "./board-util.js?v=24eac2766f8a";
+import { gamesProblem, usgCell, usgNote, fetchedAt, logThrough } from "./gamerow.js?v=24eac2766f8a";
+import { shortDay, absenceSpan } from "./absence-view.js?v=24eac2766f8a";
+import { createUsageState, usageHtml, chartModel, fetchUsageHttp, closeUsageHttp } from "./card-usage.js?v=24eac2766f8a";
+import { wireChart } from "./card-chart.js?v=24eac2766f8a";
+import { cardSourceHtml, newsHtml } from "./card-tiles.js?v=24eac2766f8a";
+import { cardFiguresHtml, SEC_DEFAULT, readSecOpen, writeSecOpen } from "./card-figures.js?v=24eac2766f8a";
+import { stripInfoHtml } from "./card-strip.js?v=24eac2766f8a";
+import { bioHtml } from "./card-bio.js?v=24eac2766f8a";
+import { cutHtml } from "./cash-cards.js?v=24eac2766f8a";
+import { starterChipHtml, tonightChip } from "./board-marks.js?v=24eac2766f8a";
 
 // Why a game's Started cell is a dash (starts.js started_why); a dash is never blank, so a missing box never looks like a bench game. A log with no started field at all (an older baked file) is "unworked".
 const START_WHY = {
@@ -100,6 +100,9 @@ export function readLogResponse(status, ok, text) {
   return { state: "ok", data: body };
 }
 
+/** How long what lands after the opening waits to be drawn together. */
+const SOON_MS = 40;
+
 /** The card's state, DOM-free. fetchLog(player, signal) -> Promise<{ status, ok, text }>; onChange() is called after
  *  every change. Opening a player sets Loading and a new ticket before anything is drawn, so a swap never shows the
  *  previous player's games; an answer whose ticket is stale is dropped. */
@@ -168,6 +171,10 @@ export function createCardState({ fetchLog, onChange = () => {}, retryMs = 3000,
     },
     get log() {
       return log;
+    },
+    /** The log as it stands could not be drawn: it becomes the error line. */
+    undrawn(e) {
+      log = { state: "error", message: `the game log could not be drawn (${e.message})` };
     },
     /** Opens the card for a slate player, or swaps it when one is already open. Returns the load's promise. */
     open(p) {
@@ -271,12 +278,16 @@ export function cardHtml(
       : g.started === false
         ? `<td class="gs"></td>`
         : `<td class="gs no" title="${START_WHY[startWhy(g)]}"><span class="nb">${START_WORD[startWhy(g)]}</span></td>`;
+  // the line over a man's first game with a new team (Adam 1:31 PM 12-30); above his whole log when he has yet to play for tonight's team
+  const tradedLine = (team) => `<tr class="traded"><td colspan="14">Traded to ${esc(team)}</td></tr>`;
   const logTable = (games) =>
     `<table class="log"><thead><tr><th class="l">Date</th><th class="l">Opp</th><th class="l">Result</th><th class="gs" title="Started (box score)">S</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>Stl</th><th>Blk</th><th>TO</th><th title="Usage rate, Basketball-Reference game log">USG%</th><th class="s">DK</th></tr></thead><tbody>` +
+    (games[0].team && p.team && !games.some((g) => g.team === p.team) ? tradedLine(p.team) : "") +
     games
       .map(
-        (g) =>
-          `<tr><td class="d">${esc(shortDay(g.date))}</td><td class="o">${esc(g.home_away)} ${esc(g.opp)}</td><td class="r ${g.result === "W" ? "w" : "l"}">${esc(g.result)} ${esc(g.score)}</td>${startCell(g)}<td>${mins(g.min)}</td><td>${g.pts}</td><td>${g.reb}</td><td>${g.ast}</td><td>${g.fg3m}</td><td>${g.stl}</td><td>${g.blk}</td><td>${g.to}</td>${usgCell(g.date, usage)}<td class="k">${g.dk.toFixed(2)}</td></tr>`,
+        (g, i) =>
+          `<tr><td class="d">${esc(shortDay(g.date))}</td><td class="o">${esc(g.home_away)} ${esc(g.opp)}</td><td class="r ${g.result === "W" ? "w" : "l"}">${esc(g.result)} ${esc(g.score)}</td>${startCell(g)}<td>${mins(g.min)}</td><td>${g.pts}</td><td>${g.reb}</td><td>${g.ast}</td><td>${g.fg3m}</td><td>${g.stl}</td><td>${g.blk}</td><td>${g.to}</td>${usgCell(g.date, usage)}<td class="k">${g.dk.toFixed(2)}</td></tr>` +
+          (g.team && games[i + 1]?.team && games[i + 1].team !== g.team ? tradedLine(g.team) : ""),
       )
       .join("") +
     `</tbody></table>`;
@@ -383,9 +394,10 @@ export function initCard({
   root.append(lit);
   const mark = (p) => {
     const row = p && p.dk_id != null ? `tr[data-row="${CSS.escape(String(p.dk_id))}"]` : null;
-    lit.textContent = row
+    const rule = row
       ? `${row} td{background-color:color-mix(in srgb,var(--am) 9%,transparent)!important}${row} td:first-child{box-shadow:inset 3px 0 var(--am)!important}`
       : "";
+    if (lit.textContent !== rule) lit.textContent = rule; // a rule written again restyles the whole page
   };
   // His bio line (card-bio.js): asked once per man for the page's life; a man with none, or an answer that could not be read, has no line. The card draws at once and again when it lands.
   const bios = new Map(),
@@ -399,14 +411,30 @@ export function initCard({
       .then((r) => (r.ok ? r.json() : null))
       .then((a) => {
         if (a?.bio) bios.set(k, a.bio);
-        if (a?.bio && state.player && bioKey(state.player) === k) render();
+        if (a?.bio && state.player && bioKey(state.player) === k) soon();
       })
       .catch((e) => {
         askedBio.delete(k); // asked again at his next opening
         console.warn(`The bio line for ${p.name} could not be read:`, e);
       });
   };
+  // What lands after the card is up (his games, his usage, his bio line) is drawn together, once: each used to redraw the whole card, three or four times an opening (Adam 1:27 PM 12-30).
+  let due = null;
+  const soon = () => {
+    due ??= setTimeout(() => {
+      due = null;
+      if (!state.player) return;
+      try {
+        render();
+      } catch (e) {
+        state.undrawn(e); // a log the card cannot draw becomes its error line, never a card left on Loading
+        render();
+      }
+    }, SOON_MS);
+  };
   const render = () => {
+    clearTimeout(due);
+    due = null;
     const p = state.player && current(state.player);
     if (p) askBio(p);
     const opening = Boolean(p) && el.hidden,
@@ -417,8 +445,8 @@ export function initCard({
       same = who !== null && who === shown;
     // A redraw keeps where he was: the panel's scroll, the game log's own, and the control that had the keyboard.
     const held = {
-      top: el.querySelector(".pbody")?.scrollTop ?? 0,
-      log: el.querySelector(".logscroll")?.scrollTop ?? 0,
+      top: same ? (el.querySelector(".pbody")?.scrollTop ?? 0) : 0,
+      log: same ? (el.querySelector(".logscroll")?.scrollTop ?? 0) : 0,
       sel: inCard ? focusSelector(document.activeElement) : null,
     };
     el.hidden = !p;
@@ -471,10 +499,13 @@ export function initCard({
     fetchUsage: fetchUsageHttp,
     closeUsage: closeUsageHttp,
     onChange: () => {
-      if (state.player) render();
+      if (state.player) soon();
     },
   });
-  const state = createCardState({ fetchLog: fetchLogHttp, onChange: render });
+  const state = createCardState({
+    fetchLog: fetchLogHttp,
+    onChange: () => (state.player && state.log.state !== "loading" ? soon() : render()), // opening and closing are drawn at once
+  });
   const close = () => {
     usage.close();
     state.close();
@@ -514,10 +545,7 @@ export function initCard({
   const placeTop = () => {
     const hd = document.querySelector(".top"),
       rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    document.documentElement.style.setProperty(
-      "--cardtop",
-      hd ? `${Math.max(0, hd.getBoundingClientRect().bottom) / rem}rem` : "0rem",
-    );
+    el.style.setProperty("--cardtop", hd ? `${Math.max(0, hd.getBoundingClientRect().bottom) / rem}rem` : "0rem");
   };
   window.addEventListener(
     "scroll",

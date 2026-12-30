@@ -1,6 +1,7 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=99a4bf66b2f6";
-import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=99a4bf66b2f6";
+import { esc, tipMs, etStamp } from "./board-util.js?v=24eac2766f8a";
+import { stuckSources } from "./pull-sources.js?v=24eac2766f8a";
+import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=24eac2766f8a";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)
@@ -213,8 +214,8 @@ function quietCause(st, last) {
 
 /**
  * The freshness tag from the pull status: { level: "green" | "red" | "busy" | "unk", text, title, cls, cause }. One short plain status; cause names the line the dropdown says it in (pull-causes.js),
- * absent when there is none. Red only for what he can act on: the page cut off from the app, a press of his own that failed (this page's, or the app's last run when it was his: last.his) and a TwoGun
- * sign-in only he can renew. Everything else keeps the calm colour, for the app sees to it by itself: a source old or behind is its own row in the dropdown (pull-sources.js), and an automatic pull that
+ * absent when there is none. Red only for what he can act on: the page cut off from the app, a press of his own that failed (this page's, or the app's last run when it was his: last.his) a TwoGun
+ * sign-in only he can renew, and a source the app tried and could not bring in by itself (pull-sources.js stuckSources). Everything else keeps the calm colour, for the app sees to it by itself: a source old or behind is its own row in the dropdown (pull-sources.js), and an automatic pull that
  * failed, news not applied, the site behind and the site playing an Out man are quiet lines. "unk": no pull on record, or a cloud run whose result has not been read (its time alone is said).
  * s.nowMs is the clock; s.allStarted (allStarted's answer) ends every worry but the lost page: startedTag. Pure.
  */
@@ -243,6 +244,14 @@ export function freshnessOf(s) {
     return mk("red", "Last pull failed", key ? "site-key" : "pull-failed", ageTitle);
   }
   if (needsSignIn(st)) return mk("red", "TwoGun needs sign-in", "twogun-signin", ageTitle);
+  const stuck = stuckSources(s);
+  if (stuck.length)
+    return mk(
+      "red",
+      stuck.length > 1 ? `${stuck.length} sources not in` : `${stuck[0]} not in`,
+      "source-stuck",
+      ageTitle,
+    );
   if (!last) return mk("unk", "No pull yet");
   if (failed) {
     const at = goodTime(st);

@@ -2,8 +2,9 @@
 // rows and the player card. Every figure is read from his rate's step effects (rate-effects.js, on the board row as our_rate.effects); a percent is a step's DK/min over his DK/min before
 // tonight's game (effects.before), so the parts and their net share one base. The net shown is the sum of the parts as shown (each rounded first), so the parts on screen add up to it.
 // A step his rate was made without says "not in build" ("n/a" in the narrow Pace cell), a factor with no figure is the dash with its reason, never a 0 (G62). Pure strings and one open-row set; tests/rate_effects.test.mjs.
-import { esc } from "./board-util.js?v=99a4bf66b2f6";
-import { OPP_PARTS } from "./rate-effects.js?v=99a4bf66b2f6";
+import { esc } from "./board-util.js?v=24eac2766f8a";
+import { OPP_PARTS } from "./rate-effects.js?v=24eac2766f8a";
+import { NEW_OUT_GAMES } from "./inj-model.js?v=24eac2766f8a";
 
 const LABEL = Object.fromEntries(OPP_PARTS);
 /** His step effects from the board row, or null. */
@@ -181,16 +182,27 @@ export function usageLabel(x, usg = null, big = null) {
  *  ids only, no impact figures, so the stand-in is the out man's board row: usual minutes (else tonight's) of 20 or more; a man with no board row to look at is not named and stays in the "+N" count (G62).
  *  Found by his id (minutes/board.js), as our chart may spell him another way than the board; by name only where he has none. */
 export const BIG_OUT_MIN = 20;
+/** A man out whose usual is under this is outside the rotation: not counted either (Adam 1:36 and 1:38 PM 12-30, Devin Carter: bench men may show, men outside the rotation need not). */
+export const ROTATION_OUT_MIN = 8;
 export function bigOutOf(rows) {
   const by = new Map((rows ?? []).filter((r) => r?.name).map((r) => [String(r.name).trim().toLowerCase(), r])),
     byId = new Map((rows ?? []).filter((r) => r?.dk_id != null).map((r) => [String(r.dk_id), r]));
-  return (name, id = null) => {
-    const r = byId.get(String(id)) ?? by.get(String(name).trim().toLowerCase()),
-      m = typeof r?.min_usual === "number" ? r.min_usual : r?.minutes;
-    return typeof m === "number" && m >= BIG_OUT_MIN;
+  const rowOf = (name, id) => byId.get(String(id)) ?? by.get(String(name).trim().toLowerCase());
+  const usual = (name, id) => {
+    const r = rowOf(name, id);
+    return typeof r?.min_usual === "number" ? r.min_usual : r?.minutes;
   };
+  const big = (name, id = null) => {
+    const m = usual(name, id);
+    // a star out a while is in his teammates' own numbers by then, so he is counted and no longer named (Adam 1:39 PM 12-30, Cunningham): the Injuries page's own line, inj-model.js
+    return typeof m === "number" && m >= BIG_OUT_MIN && !(rowOf(name, id)?.absence?.games_missed > NEW_OUT_GAMES);
+  };
+  // a man with no board row to look at stays in the count
+  big.counts = (name, id = null) => !(usual(name, id) < ROTATION_OUT_MIN);
+  return big;
 }
-/** The usage row's parts: { fig: "14.8% → 14.7%" (or "x1.027", or ""), who: "3 out" | "6 out: Cunningham +5" | "nobody out" | "" }. Names only for the outs big(name, id) says matter, at most 3. */
+/** The usage row's parts: { fig: "14.8% → 14.7%" (or "x1.027", or ""), who: "3 out" | "6 out: Cunningham +5" | "nobody out" | "" }. Names only for the outs big(name, id) says matter, at most 3; big.counts leaves men
+ *  outside the rotation out of the count. */
 export function usageParts(x, usg = null, big = null) {
   const fig =
     typeof usg === "number" && typeof x.factor === "number"
@@ -198,24 +210,35 @@ export function usageParts(x, usg = null, big = null) {
       : typeof x.factor === "number"
         ? `x${x.factor.toFixed(3)}`
         : "";
-  const outs = x.outs ?? [],
+  const all = (x.outs ?? []).map((n, i) => [n, x.outIds?.[i]]),
+    outs = big?.counts ? all.filter(([n, id]) => big.counts(n, id)) : all,
     last = (n) => String(n).trim().split(/\s+/).slice(1).join(" ") || String(n);
-  const named = big ? outs.filter((n, i) => big(n, x.outIds?.[i])).slice(0, 3) : [],
+  const named = big
+      ? outs
+          .filter(([n, id]) => big(n, id))
+          .slice(0, 3)
+          .map(([n]) => n)
+      : [],
     rest = outs.length - named.length;
   return {
     fig,
+    named: named.map(last),
+    rest,
     who: !Array.isArray(x.outs)
       ? ""
       : !outs.length
-        ? "nobody out"
+        ? all.length
+          ? "" // only men outside the rotation
+          : "nobody out"
         : `${outs.length} out${named.length ? `: ${named.map(last).join(", ")}${rest ? ` +${rest}` : ""}` : ""}`,
   };
 }
-/** The same as html for the card (Adam 6:41 PM 12-10): the two figures bold and bright, the out list small and dim under them. */
+/** The same as html for the card (Adam 6:41 PM 12-10): the two figures bold and bright; under them the starters and key men newly out by name, loud, and everyone else out as a small dim count (Adam 1:38 PM 12-30). */
 export function usageLabelHtml(x, usg = null, big = null) {
   if (x.state !== "on") return "Usage";
-  const { fig, who } = usageParts(x, usg, big);
-  return `Usage${fig ? ` <b class="cfug">${esc(fig)}</b>` : ""}${who ? `<span class="cfout">${esc(who)}</span>` : ""}`;
+  const { fig, who, named, rest } = usageParts(x, usg, big);
+  const small = !named.length ? who : rest ? `+${rest} out` : "";
+  return `Usage${fig ? ` <b class="cfug">${esc(fig)}</b>` : ""}${named.length ? `<span class="cfkey">${esc(named.join(", "))} out</span>` : ""}${small ? `<span class="cfout">${esc(small)}</span>` : ""}`;
 }
 
 /** What his base rate holds besides this season, from the row's our_rate (minutes/board.js rateFacts): "college" (a rookie's college start), "season" (no past season and no college start: this season alone), else "past". Pure. */

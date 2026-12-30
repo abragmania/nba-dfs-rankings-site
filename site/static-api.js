@@ -5,20 +5,20 @@
 // here they answer from the card files baked at publish. A role mark, an In and typed minutes, which the app sends to its minutes engine, are
 // answered and kept here too (my-minutes.js). Each change of the visitor's is logged for the Log tab by the app's own change log, in this browser (siteDoor).
 // Nothing leaves the browser except the reads of baked/.
-import "./shim/globals.js?v=99a4bf66b2f6";
-import { makeServer } from "../server/server.js?v=99a4bf66b2f6";
-import { nameKey } from "../server/lib/names.js?v=99a4bf66b2f6";
-import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=99a4bf66b2f6";
-import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=99a4bf66b2f6";
-import { applyOursDoc, baselineFiles } from "./site-doc.js?v=99a4bf66b2f6";
-import { siteDoc } from "./shim/site-data.js?v=99a4bf66b2f6";
-import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=99a4bf66b2f6";
-import { armAndSend } from "../server/slate/whatif-arm.js?v=99a4bf66b2f6";
-import { readWhatifs } from "../server/slate/whatifs.js?v=99a4bf66b2f6";
-import { watchWrite } from "../server/slate/change-log-hook.js?v=99a4bf66b2f6";
-import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=99a4bf66b2f6";
-import { siteMenu } from "../server/slate/current-slate.js?v=99a4bf66b2f6";
-import { newMinutesOf, layNewMinutes, bakedNewMin, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=99a4bf66b2f6";
+import "./shim/globals.js?v=24eac2766f8a";
+import { makeServer } from "../server/server.js?v=24eac2766f8a";
+import { nameKey } from "../server/lib/names.js?v=24eac2766f8a";
+import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=24eac2766f8a";
+import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=24eac2766f8a";
+import { applyOursDoc, baselineFiles } from "./site-doc.js?v=24eac2766f8a";
+import { siteDoc } from "./shim/site-data.js?v=24eac2766f8a";
+import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=24eac2766f8a";
+import { armAndSend } from "../server/slate/whatif-arm.js?v=24eac2766f8a";
+import { readWhatifs } from "../server/slate/whatifs.js?v=24eac2766f8a";
+import { watchWrite } from "../server/slate/change-log-hook.js?v=24eac2766f8a";
+import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=24eac2766f8a";
+import { siteMenu } from "../server/slate/current-slate.js?v=24eac2766f8a";
+import { newMinutesOf, layNewMinutes, bakedNewMin, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=24eac2766f8a";
 
 const DATA = "/data/slates";
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };

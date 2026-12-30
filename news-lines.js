@@ -44,7 +44,7 @@ export function newsLines(rows, colourOf) {
   for (const r of rows ?? []) {
     if (r.kind === "minutes") minutes.push(r);
     if ((r.kind !== "out_in" && r.kind !== "role") || NOT_NEWS.has(r.by)) continue;
-    if (r.kind === "out_in" && r.to === "Out" && !(r.min_from > 0)) continue; // a man who was not playing anyway (G League, two-way) going Out is not news
+    if (r.kind === "out_in" && !(r.min_from > 0) && !(r.min_to > 0)) continue; // a man with no minutes either way (G League, two-way, the end of the bench) going Out or coming back is not news
     const key = `${r.team} ${r.at}`,
       g = groups.get(key) ?? { at: r.at, ms: Date.parse(r.at), team: r.team, rows: [] };
     g.rows.push(r);

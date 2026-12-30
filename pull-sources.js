@@ -1,8 +1,8 @@
 // The pull dropdown's sources: one line per source Adam would name, current or behind, with its own Refresh button. The same rows tell the app which source to read by itself (server/pullnow/source-refresh.js),
 // so what the panel calls behind and what the app reads are one answer. Pure, DOM-free; drawn by pull-now.js, on the public site without the buttons (its only read is its own Pull now).
-import { esc } from "./board-util.js?v=99a4bf66b2f6";
-import { busyOf } from "./pull-now.js?v=99a4bf66b2f6";
-import { FRESH_WINDOW_MS, FRESH_AMBER_MS, goodPull, headerTime, needsSignIn, twogunMiss } from "./pull-now-fresh.js?v=99a4bf66b2f6";
+import { esc } from "./board-util.js?v=24eac2766f8a";
+import { busyOf } from "./pull-now.js?v=24eac2766f8a";
+import { FRESH_WINDOW_MS, FRESH_AMBER_MS, goodPull, headerTime, needsSignIn, twogunMiss } from "./pull-now-fresh.js?v=24eac2766f8a";
 
 /** id: what POST /api/pull-now/source takes. feeds: the source's own ids in the status's `feeds` (feedsOf). stamp: the status row that carries the time of its last check. */
 export const SOURCES = Object.freeze([
@@ -137,6 +137,36 @@ export function sourceRows(s) {
     else if (!s.site) row("none", "not read yet");
   }
   return out;
+}
+
+/** A source still failing this long after its last good read is one the app could not bring in by itself (a working value: the app's own reads come every 3 to 15 minutes). */
+export const STUCK_MS = 20 * 60_000;
+/**
+ * The names of the sources Adam needs and the app could not bring in by itself, for the header's red tag (Adam 1:24 PM 12-30): the app's own read failed too and the last good one is STUCK_MS old, or
+ * TwoGun has a board up that the pull did not take. TwoGun at any hour, the others from 2 hours before the first tip, when a missed one costs him; none once every game has started, and none while a
+ * read is under way. Pure.
+ */
+export function stuckSources(s) {
+  const st = s.status;
+  if (!st || s.allStarted || busyOf(s).busy) return [];
+  const nowMs = Number.isFinite(s.nowMs) && s.nowMs > 0 ? s.nowMs : Date.now(),
+    near = Number.isFinite(s.firstTipMs) && nowMs >= s.firstTipMs - FRESH_WINDOW_MS,
+    failed = new Set(
+      sourceRows(s)
+        .filter((r) => r.state === "failed")
+        .map((r) => r.id),
+    );
+  return SOURCES.filter((src) => {
+    if (
+      src.id === "bbm" ||
+      (src.id === "twogun" && st.slateFromSalary) ||
+      !failed.has(src.id) ||
+      (src.id !== "twogun" && !near)
+    )
+      return false; // Monster only repeats what the NBA report and the lineup pages say
+    const okMs = lastReadMs(src, st);
+    return (src.id === "twogun" && twogunMiss(st).refused) || (okMs !== null && nowMs - okMs >= STUCK_MS);
+  }).map((src) => src.name);
 }
 
 /** What a Refresh does, for its hover. Pure. */

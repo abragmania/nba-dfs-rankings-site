@@ -1,10 +1,11 @@
 // What the pull dropdown says to Adam, and what stays in its closed Details. The one choice of it: SHOWN is the short list of causes he sees, each put there on purpose because he can feel it on the board or
 // has to act on it; anything else the app has to say (a new message too) is Details by default, whole and in its own words (pull-now.js detailsHtml). The app, the phone and the public site draw from here.
 // Pure; tested in tests/pull_causes.test.mjs.
-import { etStamp } from "./board-util.js?v=99a4bf66b2f6";
-import { flagsOf } from "./foot-sections.js?v=99a4bf66b2f6";
-import { footSectionsOf, problemListOf } from "./pull-now.js?v=99a4bf66b2f6";
-import { freshnessOf, twogunMiss, needsSignIn } from "./pull-now-fresh.js?v=99a4bf66b2f6";
+import { etStamp } from "./board-util.js?v=24eac2766f8a";
+import { stuckSources } from "./pull-sources.js?v=24eac2766f8a";
+import { flagsOf } from "./foot-sections.js?v=24eac2766f8a";
+import { footSectionsOf, problemListOf } from "./pull-now.js?v=24eac2766f8a";
+import { freshnessOf, twogunMiss, needsSignIn } from "./pull-now-fresh.js?v=24eac2766f8a";
 
 /**
  * The short list: cause -> { tone, clears }. tone "bad" is a red line and turns the badge's dot red: only what he can act on (freshnessOf). "quiet" is a plain line and never does: the app sees to it by
@@ -16,6 +17,7 @@ export const SHOWN = Object.freeze({
   "page-lost": { tone: "bad", night: true, clears: "the page reads the app again" },
   "pull-failed": { tone: "bad", clears: "a later pull that went well" },
   "site-key": { tone: "bad", clears: "a new GitHub key and a press" },
+  "source-stuck": { tone: "bad", clears: "a good read of that source" },
   "twogun-signin": { tone: "bad", clears: "a new sign-in and a read of TwoGun" },
   "auto-failed": { tone: "quiet", clears: "a later pull that went well" },
   "news-failed": { tone: "quiet", clears: "the lineup news put on the board" },
@@ -75,6 +77,7 @@ function freshText(id, s) {
     "page-lost": "This page has lost the app, so nothing here is updating. Reload the page.",
     "pull-failed": `Your last pull failed, so the board may be old. ${itself ? "The app tries again by itself." : "Press Pull now."}`,
     "site-key": "GitHub did not take the saved key, so nothing was pulled. Press Replace key.",
+    "source-stuck": `The app tried and could not bring in ${stuckSources(s).join(" or ")}. Press Pull now.`,
     "twogun-signin": twogunText(st),
     "auto-failed": `The last pull did not finish${itself ? ". The app tries again by itself." : ", so the numbers are from before it."}`,
     "news-failed": "The last pull could not put the lineup news on the board. The next lineup check does.",

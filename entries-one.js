@@ -5,13 +5,13 @@
 //   name   the lineup; from: "list" or "rolls", where Back goes
 //   men    every man of the slate as the server's pool gives them, null until it is here; sign: what they were read for
 //   pos    the position shown, null for all; find: what is typed in the search box
-import { esc, isOutMan } from "./lsw-common.js?v=99a4bf66b2f6";
-import { ICON, logo, money, statusBadge } from "./board-util.js?v=99a4bf66b2f6";
-import { OUT_TAG, nameLink, shortName } from "./card-row.js?v=99a4bf66b2f6";
-import { SALARY_CAP } from "./slots.js?v=99a4bf66b2f6";
-import { cardHtml, kindOf } from "./entries-cards.js?v=99a4bf66b2f6";
-import { cash, cashInGpp, heldWhy, playsOf, plural, shortNames } from "./entries-plan.js?v=99a4bf66b2f6";
-import { noteHtml, notesAt } from "./entries-notes.js?v=99a4bf66b2f6";
+import { esc, isOutMan } from "./lsw-common.js?v=24eac2766f8a";
+import { ICON, logo, money, statusBadge } from "./board-util.js?v=24eac2766f8a";
+import { OUT_TAG, nameLink, shortName } from "./card-row.js?v=24eac2766f8a";
+import { SALARY_CAP } from "./slots.js?v=24eac2766f8a";
+import { cardHtml, kindOf } from "./entries-cards.js?v=24eac2766f8a";
+import { cash, cashInGpp, heldWhy, playsOf, plural, shortNames } from "./entries-plan.js?v=24eac2766f8a";
+import { noteHtml, notesAt } from "./entries-notes.js?v=24eac2766f8a";
 import {
   FIVE,
   GONE_MAN,
@@ -33,7 +33,7 @@ import {
   toldHtml,
   varianceHtml,
   whyAgain,
-} from "./entries-reopt.js?v=99a4bf66b2f6";
+} from "./entries-reopt.js?v=24eac2766f8a";
 
 const POSITIONS = ["PG", "SG", "SF", "PF", "C", "G", "F"];
 const SUB = 60; // letters of contest names that stand in the strip

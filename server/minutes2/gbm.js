@@ -4,7 +4,7 @@
 // quantile bins of each feature (histogram boosting): one fit over a season's bench rows takes about half a second, over four seasons' (64k rows) about 3.5 s, nearly all of it the histogram
 // sums, which keep the plain row order so the model is the same to the last bit as the first version's (tests/minutes2.test.mjs). Pure: no reads, no clock, no randomness.
 // The figure a fitted model gives for a row is predictGbm, in server/board/second-minutes.js, which the browser runs too.
-export { predictGbm } from "../../second-minutes.js?v=99a4bf66b2f6";
+export { predictGbm } from "../../second-minutes.js?v=24eac2766f8a";
 
 export const GBM_DEFAULTS = Object.freeze({ trees: 250, depth: 3, rate: 0.05, minLeaf: 25, bins: 32 });
 

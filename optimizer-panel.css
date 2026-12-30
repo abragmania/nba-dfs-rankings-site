@@ -461,6 +461,11 @@ body .opt .cntrow.bld input{width:3rem;padding-left:0.25rem;padding-right:0.25re
 .opt .gorun .gomsg{flex:0 0 100%;font-size:0.7188rem;color:var(--am);white-space:normal}.opt .gorun .gomsg.err{color:var(--rd)}
 .opt .gorun .go{flex:1;width:auto;min-width:0}
 .opt .gorun .go:disabled{color:var(--tx)}
+/* Build is the panel's one big button (Adam 1:40 PM 12-30) */
+body:not(.phone) .opt .gorun .go{min-height:2.75rem;font-size:1.125rem;font-weight:800;letter-spacing:0.0125rem;border-radius:0.375rem}
+body:not(.phone) .opt .gorun .go:not(:disabled){box-shadow:0 0 0 1px var(--am),0 0.125rem 0.75rem color-mix(in srgb,var(--am) 35%,transparent)}
+body:not(.phone) .opt .gorun .go:not(:disabled):hover{filter:brightness(1.12)}
+body:not(.phone) .opt .gorun .go svg{width:1.125rem;height:1.125rem}
 .opt .gorun button.stop{flex:none;width:6rem}
 .gorun button{text-transform:none;letter-spacing:0}
 .opt .act .two{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-top:0.5rem}

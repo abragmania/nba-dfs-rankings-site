@@ -190,7 +190,8 @@ td.gp.val{font-weight:500;color:color-mix(in srgb,var(--tx) 88%,var(--p))}
 .top .pnstat.busy .pndot{animation:pnpulse 1.2s ease-in-out infinite}
 .top .pnstat.famber .pndot,.top .pnstat.fred .pndot{background:var(--rd)} /* a stale board reads red, never amber */
 @keyframes pnpulse{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.top .pnstat.busy .pndot{animation:none}}
+.top .pnstat.fred .pndot,.top .pnstat.fred .pnfresh>span:first-child{animation:pnpulse 1s ease-in-out infinite} /* red flashes: he is needed (Adam 1:24 PM 12-30) */
+@media (prefers-reduced-motion:reduce){.top .pnstat.busy .pndot,.top .pnstat.fred .pndot,.top .pnstat.fred .pnfresh>span:first-child{animation:none}}
 .top .pnpanel{position:absolute;left:0;top:calc(100% + 0.25rem);z-index:20;width:max-content;min-width:100%;max-width:min(35rem,90vw);background:var(--p2);border:1px solid var(--ln);padding:0.5rem 0.75rem;white-space:normal;font-size:0.7188rem;box-shadow:0 0.75rem 2.5rem #000c}
 .top .pnpanel h5{margin:0.5rem 0 0.1875rem;font-size:0.6563rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
 .top .pnpanel h5:first-child{margin-top:0}
