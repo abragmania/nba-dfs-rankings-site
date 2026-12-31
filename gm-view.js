@@ -4,22 +4,23 @@
 // What the rows do not carry (games missed, comebacks, headshots) is one small answer for the whole slate asked for when the tab is open (GET .../gm, server/slate/gm-route.js), so switching teams asks
 // nothing. Who gains if a Questionable man sits is worked for the team on show by the what-if engine the Scenario tab and the cash ranks use, and so is the screen's own what-if (Adam 11:00 AM 12-22):
 // any man flipped to sit or, when out, to play, the team redrawn from the engine's answer. That is held on this page alone, is never saved, and ends with the team, the pull or the tab.
-import { questionNow } from "./cash-rank.js?v=42070e6728dc";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=42070e6728dc";
-import { createHeads } from "./head-src.js?v=42070e6728dc";
-import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=42070e6728dc";
-import { gainWords, whatIfWords } from "./gm-words.js?v=42070e6728dc";
-import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=42070e6728dc";
-import { runWhatIf, emptyEdits } from "./whatif-model.js?v=42070e6728dc";
-import { outFor } from "./figures.js?v=42070e6728dc";
-import { teamStarted } from "./console-tipped.js?v=42070e6728dc";
-import { tipMs, slateRefMs } from "./board-util.js?v=42070e6728dc";
+import { questionNow } from "./cash-rank.js?v=e47638d4402b";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=e47638d4402b";
+import { createHeads } from "./head-src.js?v=e47638d4402b";
+import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=e47638d4402b";
+import { gainWords, whatIfWords } from "./gm-words.js?v=e47638d4402b";
+import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=e47638d4402b";
+import { runWhatIf, emptyEdits } from "./whatif-model.js?v=e47638d4402b";
+import { outFor } from "./figures.js?v=e47638d4402b";
+import { teamStarted } from "./console-tipped.js?v=e47638d4402b";
+import { tipMs, slateRefMs } from "./board-util.js?v=e47638d4402b";
 
 const named = (men, max = 8) =>
   `${men.slice(0, max).join(", ")}${men.length > max ? ` and ${men.length - max} more` : ""}`;
 const TEAM_KEY = "nbaboard.gm.team";
 const RECHECK_MS = 3_000;
 const RECHECKS = 4;
+const WAIT_AGAIN_MS = 400; // how often the wait line looks again for what it waits on
 
 /** The team to open on when he has not picked one: the one with the most news tonight, the first in tip order on a tie. Pure. */
 export function firstTeam(order, scoreOf) {
@@ -256,7 +257,15 @@ export function createGmView({
     const q = questionNow(p, ruling?.word ?? null, { settled: settled(String(p.dk_id)), nowMs: Date.now() }).question;
     return q === null ? false : { ...oddsLabel(q.odds), hover: oddsHover(q.odds) };
   };
+  // While the wait line stands the draw is tried again by itself: every read can be in with nothing left to ask for a redraw, and the page then sat on the wait line until something else moved (seen 12-31, a load of ?view=gm after other screens).
+  let waitTimer = 0;
   function wait(words) {
+    clearTimeout(waitTimer);
+    waitTimer = setTimeout(() => {
+      if (!on) return;
+      if (frame) cancelAnimationFrame(frame);
+      drawNow();
+    }, WAIT_AGAIN_MS);
     if (el.querySelector(".gm-wait")?.textContent === words) return;
     bar = stage = notes = null;
     el.innerHTML = `<div class="gm-wait">${words}</div>`;

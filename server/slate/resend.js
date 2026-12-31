@@ -4,24 +4,24 @@
 // server copy: sendHeld is planApply + writeApply for each held team, the same two calls the page's send makes (console-route.js), used by applyNews (inside every pressed pull and the 5-minute
 // check) and by resendHeld (the by-hand cycle, tools/update_cycle.mjs; the cloud runner never resends). Nothing here re-implements the console's sums. Every write here carries his_at (the stamp only his clicks move) unchanged, in scenarios.js writeScenarios and overrides.js writeOverrides.
 // Every pass writes data/slates/<slate>/resend.json (what it did, or what blocked it and why) so the board foot can name held numbers that were not refreshed (G62/G64).
-import fs from "../../site/shim/fs.js?v=42070e6728dc";
-import path from "../../site/shim/path.js?v=42070e6728dc";
-import { dataDir, warn } from "../../site/shim/log.js?v=42070e6728dc";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=42070e6728dc"; // a file that cannot be read is warned; a fault in our code is thrown
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=42070e6728dc";
-import { buildInputs } from "../../site/shim/app-only.js?v=42070e6728dc";
-import { openTeams } from "./slate-times.js?v=42070e6728dc";
-import { readSlate } from "./store.js?v=42070e6728dc";
-import { readScenarios, writeScenarios, heldTeams } from "./scenarios.js?v=42070e6728dc";
-import { migrateTypedMinutes } from "./min-adjust.js?v=42070e6728dc";
-import { readOverrides } from "./overrides.js?v=42070e6728dc";
-import { planApply, applyRecord, checkKeys, sourceRefusal } from "./console-apply.js?v=42070e6728dc";
-import { writeApply } from "./console-route.js?v=42070e6728dc";
-import { buildModel, recordOf, canonRecord } from "../../console-model.js?v=42070e6728dc";
-import { keyOf } from "../../console-engine.js?v=42070e6728dc";
-import { EMPTY_RECORD } from "../../figures.js?v=42070e6728dc";
-import { withOurProjection } from "../../site/shim/app-only.js?v=42070e6728dc";
-import { basePlayers } from "./base-players.js?v=42070e6728dc";
+import fs from "../../site/shim/fs.js?v=e47638d4402b";
+import path from "../../site/shim/path.js?v=e47638d4402b";
+import { dataDir, warn } from "../../site/shim/log.js?v=e47638d4402b";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=e47638d4402b"; // a file that cannot be read is warned; a fault in our code is thrown
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=e47638d4402b";
+import { buildInputs } from "../../site/shim/app-only.js?v=e47638d4402b";
+import { openTeams } from "./slate-times.js?v=e47638d4402b";
+import { readSlate } from "./store.js?v=e47638d4402b";
+import { readScenarios, writeScenarios, heldTeams } from "./scenarios.js?v=e47638d4402b";
+import { migrateTypedMinutes } from "./min-adjust.js?v=e47638d4402b";
+import { readOverrides } from "./overrides.js?v=e47638d4402b";
+import { planApply, applyRecord, checkKeys, sourceRefusal } from "./console-apply.js?v=e47638d4402b";
+import { writeApply } from "./console-route.js?v=e47638d4402b";
+import { buildModel, recordOf, canonRecord } from "../../console-model.js?v=e47638d4402b";
+import { keyOf } from "../../console-engine.js?v=e47638d4402b";
+import { EMPTY_RECORD } from "../../figures.js?v=e47638d4402b";
+import { withOurProjection } from "../../site/shim/app-only.js?v=e47638d4402b";
+import { basePlayers } from "./base-players.js?v=e47638d4402b";
 
 /** After the slate's lock, the teams whose game has not tipped (inputs.open, slate-times.js openTeams): the only ones news, resend and reversal may still move (Adam 11-18). null before lock (every team). Pure. */
 export const openAfterLock = (inputs) =>

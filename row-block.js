@@ -2,9 +2,9 @@
 // click does nothing, the reason on hover. A man cannot go in when a pick is refused whatever the seating (worklineup.js), no
 // open slot takes his position, or his salary is more than the salary left less the cheapest legal fill of the other open
 // slots. Men already in may be re-seated, as a click re-seats them. Pure ES module, tested in node.
-import { SLOTS, SALARY_CAP, slotMask } from "./slots.js?v=42070e6728dc";
-import { money } from "./board-util.js?v=42070e6728dc";
-import { handIds, lockOthers, pickRefusal, lockedMsg, posText } from "./worklineup.js?v=42070e6728dc";
+import { SLOTS, SALARY_CAP, slotMask } from "./slots.js?v=e47638d4402b";
+import { money } from "./board-util.js?v=e47638d4402b";
+import { handIds, lockOthers, pickRefusal, lockedMsg, posText } from "./worklineup.js?v=e47638d4402b";
 
 const N = SLOTS.length;
 const FULL = (1 << N) - 1;
