@@ -1,12 +1,12 @@
 // What each press among the Entries page's new lineups does (the buttons' data-a in entries-reopt.js). A roll reads his Build settings as they
 // are when its turn comes and only sends them: nothing here changes a setting, a lock or a limit of his board.
-import { act, draw, keepReo, setView } from "./entries-main.js?v=e47638d4402b";
-import { applyReo, emptyReo, reoSign } from "./entries-reo-settings.js?v=e47638d4402b";
-import { download } from "./entries-acts.js?v=e47638d4402b";
-import { refillState } from "./settings-panel.js?v=e47638d4402b";
-import { FIVE, menSign, outOf, showingOf, toReplace, toRoll, varianceOf } from "./entries-reopt.js?v=e47638d4402b";
-import { plural } from "./entries-plan.js?v=e47638d4402b";
-import { shortName } from "./card-row.js?v=e47638d4402b";
+import { act, draw, keepReo, setView } from "./entries-main.js?v=5b33ff6366c6";
+import { applyReo, emptyReo, reoSign } from "./entries-reo-settings.js?v=5b33ff6366c6";
+import { download } from "./entries-acts.js?v=5b33ff6366c6";
+import { refillState } from "./settings-panel.js?v=5b33ff6366c6";
+import { FIVE, menSign, outOf, showingOf, toReplace, toRoll, varianceOf } from "./entries-reopt.js?v=5b33ff6366c6";
+import { plural } from "./entries-plan.js?v=5b33ff6366c6";
+import { shortName } from "./card-row.js?v=5b33ff6366c6";
 
 const draftName = (E, name) => E.M?.draft?.names.find((d) => d.name === name) ?? null;
 const cardAt = (name) => `card:${name}`;

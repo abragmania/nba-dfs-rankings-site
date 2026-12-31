@@ -4,16 +4,16 @@
 // dash with a title, never zero (RULES R1). The pure helpers (totals, dkCsv, lateSwapOrder, pageWindow) are tested in node.
 // The settings and ownership rules are in settings-panel.js, the saved lineups in saved-panel.js, late swap mode in
 // lateswap-panel.js, the working lineup (row and slot clicks, Build keeping the hand-picked men) in work-panel.js.
-import { esc, ICON, keepFocus } from "./board-util.js?v=e47638d4402b";
-import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js?v=e47638d4402b";
-import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js?v=e47638d4402b";
-import { lsView, startSlots, forgetUnheld } from "./lateswap-panel.js?v=e47638d4402b";
-import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js?v=e47638d4402b";
-import { oldRefusal, stateHtml } from "./build-stamps.js?v=e47638d4402b";
-import { lsDownloadRefusal } from "./lateswap-run.js?v=e47638d4402b";
-import { storeLate } from "./late-keep.js?v=e47638d4402b";
-import { csvPick, menNames, csvLine } from "./late-optimize.js?v=e47638d4402b";
-import { topCountHtml } from "./late-optimize-view.js?v=e47638d4402b";
+import { esc, ICON, keepFocus } from "./board-util.js?v=5b33ff6366c6";
+import { SLOTS, arrangeForLateSwap, checkLineup, setKey } from "./slots.js?v=5b33ff6366c6";
+import { totals, capLine, cardRowHtml, skippedList, skippedWords, lineupRefusals } from "./card-row.js?v=5b33ff6366c6";
+import { lsView, startSlots, forgetUnheld } from "./lateswap-panel.js?v=5b33ff6366c6";
+import { lsLineupHtml, lsNotesHtml } from "./lateswap-notes.js?v=5b33ff6366c6";
+import { oldRefusal, stateHtml } from "./build-stamps.js?v=5b33ff6366c6";
+import { lsDownloadRefusal } from "./lateswap-run.js?v=5b33ff6366c6";
+import { storeLate } from "./late-keep.js?v=5b33ff6366c6";
+import { csvPick, menNames, csvLine } from "./late-optimize.js?v=5b33ff6366c6";
+import { topCountHtml } from "./late-optimize-view.js?v=5b33ff6366c6";
 import {
   readSettings,
   overridesKey,
@@ -29,23 +29,23 @@ import {
   readOpenBlocks,
   limitsSummary,
   setLine,
-} from "./settings-panel.js?v=e47638d4402b";
-import { pickedSaved, savedName } from "./saved-panel.js?v=e47638d4402b";
-import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js?v=e47638d4402b";
-import { sentLimits, limitCountHtml } from "./row-limits.js?v=e47638d4402b";
-import { lineupsFile, renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js?v=e47638d4402b";
-import { optChanged } from "./opt-store.js?v=e47638d4402b";
-import { entriesOf } from "./lineups-tab.js?v=e47638d4402b";
-import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js?v=e47638d4402b";
-import { hasNew } from "./new-lineups.js?v=e47638d4402b";
-import { excludedLine, noteLoad, stillLoaded } from "./late-load.js?v=e47638d4402b";
-import { buildButtonsHtml } from "./build-progress.js?v=e47638d4402b";
-import { toggleLateSwap } from "./panel-clicks.js?v=e47638d4402b";
-import { rulesHtml, rulesSummary } from "./logic-screen.js?v=e47638d4402b";
-import { fitList } from "./fit-names.js?v=e47638d4402b";
-export { build } from "./panel-build.js?v=e47638d4402b";
-export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js?v=e47638d4402b";
-export { createPanel } from "./panel-create.js?v=e47638d4402b";
+} from "./settings-panel.js?v=5b33ff6366c6";
+import { pickedSaved, savedName } from "./saved-panel.js?v=5b33ff6366c6";
+import { workView, loadSaved, saveIds, workLineupHtml } from "./work-panel.js?v=5b33ff6366c6";
+import { sentLimits, limitCountHtml } from "./row-limits.js?v=5b33ff6366c6";
+import { lineupsFile, renderTab, readMarks, readSpotsFor, refit } from "./lineups-panel.js?v=5b33ff6366c6";
+import { optChanged } from "./opt-store.js?v=5b33ff6366c6";
+import { entriesOf } from "./lineups-tab.js?v=5b33ff6366c6";
+import { heldOf, latePinsOf, pinAll, savedMen } from "./recent-builds.js?v=5b33ff6366c6";
+import { hasNew } from "./new-lineups.js?v=5b33ff6366c6";
+import { excludedLine, noteLoad, stillLoaded } from "./late-load.js?v=5b33ff6366c6";
+import { buildButtonsHtml } from "./build-progress.js?v=5b33ff6366c6";
+import { toggleLateSwap } from "./panel-clicks.js?v=5b33ff6366c6";
+import { rulesHtml, rulesSummary } from "./logic-screen.js?v=5b33ff6366c6";
+import { fitList } from "./fit-names.js?v=5b33ff6366c6";
+export { build } from "./panel-build.js?v=5b33ff6366c6";
+export { onClick, onInput, setSlate, toggleLateSwap } from "./panel-clicks.js?v=5b33ff6366c6";
+export { createPanel } from "./panel-create.js?v=5b33ff6366c6";
 
 export const N = SLOTS.length;
 export const MODES = ["Cash", "GPP"];
@@ -323,7 +323,7 @@ export function render(X) {
         rulesSummary(P.logicByMode?.[P.mode] ?? [], P.logicBad?.[P.mode] ?? null),
       );
   const setSaid = set.text ? ` <span class="setsum${set.bad ? " bad" : ""}">${esc(set.text)}</span>` : "";
-  // The count and Build stand over the working lineup, the settings under it (Adam 1:40 PM 12-30).
+  // The count and Build stand on top, the Build settings right under them and over the working lineup, so he never scrolls to reach them (Adam 1:13 PM 12-31, taking back 1:40 PM 12-30).
   const count = v ? topCountHtml(P.lsCount ?? 5, P.lsCountBad ?? null) : countHtml(P, games, teams, buildBtn);
   const settings = `<button class="setop" data-op="setopen" aria-expanded="${P.setOpen === true}">Build settings ${P.setOpen ? "▾" : "▸"}${setSaid}</button>${P.setOpen ? settingsHtml(P, teams, games, { count: false, order: gameOrder(c.players, c.name), rules }) : ""}`;
   // The panel redraws on many events: a keyboard user keeps his place (a text box its caret) through every one.
@@ -334,10 +334,10 @@ export function render(X) {
     : `<button type="button" class="ohide" title="Hide the optimizer" aria-label="Hide the optimizer">▶</button>`; // runs the toolbar's Full screen toggle (board-fullscreen.js); Late Optimize cannot hide the panel
   const buildLine = v || !done ? "" : stateHtml(done, P, c, "actnote bstate"); // inside the sticky .act, so it never slides behind the Build block
   const html = `<div class="oh"><h3>${hide}Optimizer</h3><div class="seg">${MODES.map((m) => `<button data-op="mode" data-m="${m}" class="${m === P.mode ? "on" : ""}"${P.running ? ' disabled title="A build is running; switch after it finishes."' : ""}>${m}</button>`).join("")}</div></div>
-${count}<div class="lu${v ? "" : " wk"}">${lineup}</div>
+${count}${settings}
+<div class="lu${v ? "" : " wk"}">${lineup}</div>
 <div class="act">${v ? buildBtn : ""}${v || !built ? "" : `<button class="ol opentab" data-op="opentab">${built} lineup${built === 1 ? "" : "s"} built: open Lineups</button>`}${buildLine}${v ? "" : troubleHtml(P)}${v && P.ls.plain ? "" : limitCountHtml(sentLimits(P.limits, c.byId))}
 <div class="two"><button class="ol" data-op="save"${canSave ? "" : " disabled"}>Save working lineup</button>${v ? csvButtonsHtml(lsRes) : ""}</div></div>
-${settings}
 ${v ? lsNotesHtml(P, c, v, dash) : ""}`;
   if (X.shown !== html || el.innerHTML === "") {
     X.shown = html;

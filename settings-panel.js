@@ -1,12 +1,12 @@
 // The optimizer panel's settings (panel.js draws them in its settings block): reading the typed settings into the
 // optimizer's settings, the per-viewer storage of what was typed, the team overrides read from storage, and the
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
-import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=e47638d4402b";
-import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=e47638d4402b";
-import { BUILD_ON } from "./floor.js?v=e47638d4402b";
-import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=e47638d4402b";
-import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=e47638d4402b";
-import { readLogic } from "./logic-rules.js?v=e47638d4402b";
+import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=5b33ff6366c6";
+import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=5b33ff6366c6";
+import { BUILD_ON } from "./floor.js?v=5b33ff6366c6";
+import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=5b33ff6366c6";
+import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=5b33ff6366c6";
+import { readLogic } from "./logic-rules.js?v=5b33ff6366c6";
 
 const N = SLOTS.length;
 // No min salary setting (Adam's ruling, 2026-10-29): an older stored minSalary is ignored because FIELDS leaves it out.
@@ -364,7 +364,7 @@ export function addLowRule(rules, countText, pctText, dir = "min", side = "under
   return clash ? { msg: clash } : { rules: [...rules, rule] };
 }
 
-/** The Ownership line (GPP only): a chip per rule with × to remove, "+ rule", and the add form when open, with its two toggles. */
+/** The Ownership line (GPP only): a chip per rule with × to remove, and under it the add form with its two toggles, always shown so the rule is seen without a press (Adam 1:13 PM 12-31: he could not find it behind "+ rule"). At the limit the form gives way to one line saying so. */
 export function lowOwnedHtml(rules, { open = false, msg = null, typed = {} } = {}) {
   const box = (k) => (typed[k] ? ` value="${esc(typed[k])}"` : ""); // what he has typed in the open form survives a redraw
   const words = (r) => ruleWords(r).replace(/^./, (ch) => ch.toUpperCase());
@@ -378,7 +378,8 @@ export function lowOwnedHtml(rules, { open = false, msg = null, typed = {} } = {
     side = typed.side === "over" ? "over" : "under";
   const seg = (op, now, pairs) =>
     `<div class="seg">${pairs.map(([v, w]) => `<button data-op="${op}" data-v="${v}"${v === now ? ' class="on"' : ""}>${w}</button>`).join("")}</div>`;
-  const form = open
+  const full = rules.length >= MAX_LOW_RULES;
+  const form = !full
     ? `<div class="ovf">${seg("lrdir", dir, [
         ["min", "at least"],
         ["max", "at most"],
@@ -389,11 +390,9 @@ export function lowOwnedHtml(rules, { open = false, msg = null, typed = {} } = {
           ["under", "under"],
           ["over", "over"],
         ],
-      )}<input data-lr="pct" inputmode="decimal" placeholder="—"${box("pct")}><span>% owned</span><button class="ol sm" data-op="lradd">Add</button><button class="ol sm" data-op="ovcancel">Cancel</button><span class="ovmsg">${esc(msg ?? "")}</span></div>`
+      )}<input data-lr="pct" inputmode="decimal" placeholder="—"${box("pct")}><span>% owned</span><button class="ol sm" data-op="lradd">Add</button><span class="ovmsg">${esc(msg ?? "")}</span></div>`
     : "";
-  // At the limit "+ rule" is shown but disabled, with the limit as its title, rather than opening a form that cannot add.
-  const full = rules.length >= MAX_LOW_RULES;
-  const addBtn = `<button class="ov" data-op="lropen"${full ? ` disabled title="At most ${MAX_LOW_RULES} ownership rules"` : ""}>+ rule</button>`;
+  const addBtn = full ? `<span class="ovmsg">At most ${MAX_LOW_RULES} ownership rules</span>` : "";
   return `<div class="teams"><span class="tl">Ownership:</span><span class="ovs">${chips || `<span>none</span>`}</span>${addBtn}</div>${form}`;
 }
 /** Storage key of a mode's team and game limits for a slate (Adam, 11-13: Cash and GPP each keep their own). */

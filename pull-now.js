@@ -3,14 +3,14 @@
 // brought new numbers, `reload` is the board's own in-page refresh (slate-refresh.js createRefresher().tick): never a page reload, his typed
 // numbers, picks, tab, console work and scroll stay. The header is redrawn whole (board.js renderTop), so the button and the line are drawn from
 // this module's state each time; the line's box is always there, its width fixed, so nothing moves when its words change.
-import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=e47638d4402b";
-import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=e47638d4402b";
-import { uploadBlockHtml } from "./salary-upload-ui.js?v=e47638d4402b"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
-import { freshnessOf, headerView, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=e47638d4402b";
-import { badgeView } from "./pull-now-badge.js?v=e47638d4402b";
-import { shownOf, nextPullWords } from "./pull-causes.js?v=e47638d4402b";
-import { sourcesHtml, sourceProblems } from "./pull-sources.js?v=e47638d4402b";
-export { badgeView, publishedChanges } from "./pull-now-badge.js?v=e47638d4402b";
+import { esc, shortTime, twogunStamp, etStamp } from "./board-util.js?v=5b33ff6366c6";
+import { sourcesSection, sectionsHtml, problemsOf, htmlSection } from "./foot-sections.js?v=5b33ff6366c6";
+import { uploadBlockHtml } from "./salary-upload-ui.js?v=5b33ff6366c6"; // the dropdown's Upload salary file (Adam 1:18 PM 12-04), on the site too (Adam 10:21 AM 12-09)
+import { freshnessOf, headerView, dayHtml, AUTO_NOT_RUN, SIGN_IN } from "./pull-now-fresh.js?v=5b33ff6366c6";
+import { badgeView } from "./pull-now-badge.js?v=5b33ff6366c6";
+import { shownOf, nextPullWords } from "./pull-causes.js?v=5b33ff6366c6";
+import { sourcesHtml, sourceProblems } from "./pull-sources.js?v=5b33ff6366c6";
+export { badgeView, publishedChanges } from "./pull-now-badge.js?v=5b33ff6366c6";
 export {
   FRESH_WINDOW_MS,
   FRESH_AMBER_MS,
@@ -19,8 +19,8 @@ export {
   allStarted,
   ageWords,
   freshnessOf,
-} from "./pull-now-fresh.js?v=e47638d4402b";
-export { createPullNow } from "./pull-now-run.js?v=e47638d4402b";
+} from "./pull-now-fresh.js?v=5b33ff6366c6";
+export { createPullNow } from "./pull-now-run.js?v=5b33ff6366c6";
 
 /** An open pull panel stays inside the window (walk-through 12-04, item 9): the panel opens leftward from the chip's right edge, so when the header wraps and the Pull now group lands at the left it ran off the left edge. Measured after each draw and moved sideways by the shortfall. Only a real browser measures (a stand-in document has no layout). */
 export function keepPanelInWindow(doc, margin = 8) {
