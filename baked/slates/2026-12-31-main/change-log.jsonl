@@ -128,3 +128,5 @@
 {"at":"2026-12-31T19:47:15.520Z","team":"MIL","dk_id":"45569337","name":"Caris LeVert","kind":"projection","from":6.63,"to":18.39,"min_from":7.88,"min_to":22,"by":"you","why":"your change on the Player list or a player card's Min box"}
 {"at":"2026-12-31T19:47:39.678Z","team":"MIL","dk_id":"45569337","name":"Caris LeVert","kind":"minutes","from":22,"to":20,"min_from":22,"min_to":20,"by":"you","why":"your change on the Player list or a player card's Min box"}
 {"at":"2026-12-31T19:47:39.678Z","team":"MIL","dk_id":"45569337","name":"Caris LeVert","kind":"projection","from":18.39,"to":16.71,"min_from":22,"min_to":20,"by":"you","why":"your change on the Player list or a player card's Min box"}
+{"at":"2026-12-31T19:52:12.199Z","team":"MIL","dk_id":"45569174","name":"AJ Green","kind":"minutes","from":30.55,"to":30,"min_from":30.55,"min_to":30,"by":"you","why":"your change on the Player list or a player card's Min box"}
+{"at":"2026-12-31T19:52:12.199Z","team":"MIL","dk_id":"45569174","name":"AJ Green","kind":"projection","from":22.7,"to":22.26,"min_from":30.55,"min_to":30,"by":"you","why":"your change on the Player list or a player card's Min box"}
