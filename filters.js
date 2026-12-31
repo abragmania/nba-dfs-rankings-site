@@ -2,7 +2,7 @@
 // chips and the salary boxes. A filter only decides which rows show: nothing here touches the working lineup or the picks, so a
 // man filtered out who is seated stays seated and counted. Pure; tested in node.
 
-import { checkOf } from "./player-table.js?v=baa6ffde28a5";
+import { checkOf } from "./player-table.js?v=c018a16c6527";
 const plain = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Every filter off. */

@@ -3,8 +3,8 @@
 // Lineups and Console (board.js wires the button). It reads the Console's inputs and his saved work (GET /console) and his what-ifs (GET /whatifs); the numbers are whatif-model.js (the Console's
 // engine), the live arm word whatif-rule.js (the server's own rule). Nothing here writes the board: Save and Arm write data/slates/<slate>/whatifs.json only, and the news pass decides.
 // On the public site the same routes run in the visitor's browser and his saves stay there (site-src/static-api.js).
-import { esc } from "./board-util.js?v=baa6ffde28a5";
-import { WAIT_LINE } from "./wait-fetch.js?v=baa6ffde28a5";
+import { esc } from "./board-util.js?v=c018a16c6527";
+import { WAIT_LINE } from "./wait-fetch.js?v=c018a16c6527";
 import {
   boardTeam,
   runWhatIf,
@@ -14,11 +14,11 @@ import {
   whatifId,
   editCount,
   MAX_SITTERS,
-} from "./whatif-model.js?v=baa6ffde28a5";
-import { teamVerdicts, feedOutsFor, fiveFor, teamTipped } from "./whatif-rule.js?v=baa6ffde28a5";
-import { chipName } from "./console-model.js?v=baa6ffde28a5";
-import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=baa6ffde28a5";
-import { barHtml, savedHtml, summaryHtml, fullHtml, rippleHtml, footHtml, doubtsHtml } from "./scenario-view.js?v=baa6ffde28a5";
+} from "./whatif-model.js?v=c018a16c6527";
+import { teamVerdicts, feedOutsFor, fiveFor, teamTipped } from "./whatif-rule.js?v=c018a16c6527";
+import { chipName } from "./console-model.js?v=c018a16c6527";
+import { footNotes, splitLines, whyHtml } from "./foot-notes.js?v=c018a16c6527";
+import { barHtml, savedHtml, summaryHtml, fullHtml, rippleHtml, footHtml, doubtsHtml } from "./scenario-view.js?v=c018a16c6527";
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const etTime = (iso) => {
@@ -57,6 +57,19 @@ function working(c) {
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const dirty = (w) => !w.saved || !same(w.edits, w.saved.edits) || w.armed !== w.saved.armed;
+
+/** The teams with work of his that no save holds: the men picked now, or a draft of men picked before, unlike any saved what-if. It lives in this page alone, so a reload would lose it. */
+function unsavedTeams(c) {
+  const G = c.G,
+    teams = new Set(G.outs.length && dirty(working(c)) ? [G.team] : []);
+  for (const [key, draft] of Object.entries(G.drafts)) {
+    const at = key.indexOf("|"),
+      team = key.slice(0, at),
+      saved = savedList(c, team).find((w) => w.id === key.slice(at + 1));
+    if (dirty({ ...draft, saved })) teams.add(team);
+  }
+  return [...teams];
+}
 
 /** The Save button's words. */
 function saveOf(c, w, name) {
@@ -215,11 +228,12 @@ function commitEdit(c, input) {
   render(c);
 }
 
-/** The men picked change: the edits on show come along to a what-if with no work of its own yet. */
+/** The men picked change: the edits on show come along to a what-if with no work of its own yet. The last man taken off clears the team's drafts, so nothing he can no longer see counts as unsaved. */
 function moveTo(c, outs, starts) {
   const G = c.G,
     w = working(c);
   G.carry = { edits: w.edits, stamps: w.stamps };
+  if (!outs.length) for (const k of Object.keys(G.drafts)) if (k.startsWith(`${G.team}|`)) delete G.drafts[k];
   Object.assign(G, { outs, starts: starts.filter((id) => !outs.includes(id)), adding: false, confirmDrop: null });
 }
 
@@ -385,7 +399,7 @@ async function load(c) {
   render(c);
 }
 
-/** deps: { el, api (the board's fetch helper), toast (message, kind), doubts() (tonight's Questionable and Doubtful men, scenario-view.js doubtMen) }. Returns { show(slate), hide(), isOn(), setSlate(slate), refresh() }. */
+/** deps: { el, api (the board's fetch helper), toast (message, kind), doubts() (tonight's Questionable and Doubtful men, scenario-view.js doubtMen) }. Returns { show(slate), hide(), isOn(), unsaved() (the teams with work not saved), setSlate(slate), refresh() }. */
 export function createScenarioTab({ el, api, toast, doubts = () => [] }) {
   const c = {
     el,
@@ -428,6 +442,7 @@ export function createScenarioTab({ el, api, toast, doubts = () => [] }) {
       el.hidden = true;
     },
     isOn: () => c.on,
+    unsaved: () => unsavedTeams(c),
     setSlate(slate) {
       if (slate === c.slate) return;
       Object.assign(c, { slate, inputs: null, scen: null, whatifs: null, err: null });

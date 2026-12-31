@@ -1,5 +1,5 @@
 // The Pull now controller: createPullNow, which wires the button, the status poll, the upload and the panel, moved out of pull-now.js.
-import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=baa6ffde28a5";
+import { postSalaryFile, pickCsv } from "./salary-upload-ui.js?v=c018a16c6527";
 import {
   keepPanelInWindow,
   pullLine,
@@ -16,7 +16,7 @@ import {
   lineTone,
   earlyLine,
   STATUS_POLL_MS,
-} from "./pull-now.js?v=baa6ffde28a5";
+} from "./pull-now.js?v=c018a16c6527";
 
 const READING_MS = 2_000; // while a source is being read the status is asked for this often, so the row's "reading" ends with the read
 const MORE_PRESSES = 3; // presses sent to the app beside the one running: each is a request the browser holds open, and it holds only six to one app
@@ -32,6 +32,7 @@ export function createPullNow({
   pollMs = doc === globalThis.document ? STATUS_POLL_MS : 0,
   firstTipMs = null,
   started = null, // (nowMs) -> whether every game has started (pull-now-fresh.js allStarted over the board's men)
+  onStatus = null, // (status) -> told of each status read that worked
   shown = null, // () -> { name, pullable } of the slate on show when the day has more than one, else null: the status and the press are then about that slate
 } = {}) {
   const s = {
@@ -140,6 +141,7 @@ export function createPullNow({
       }
       drawStat();
       watchReads();
+      if (!s.statusErr) onStatus?.(s.status);
     })();
     return polling;
   }

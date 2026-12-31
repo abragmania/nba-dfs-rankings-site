@@ -1,15 +1,15 @@
 // The board page's slate loading and redraw after a pull: the load, the roster settle, the fresh-box apply, the held-redraw flush and the update and sources lines, moved out of board.js.
-import { paletteOf } from "./teams.js?v=baa6ffde28a5";
-import { assignColours } from "./colours.js?v=baa6ffde28a5";
-import { sourceRows } from "./sources-panel.js?v=baa6ffde28a5";
-import { warnFootHtml } from "./board-check-foot.js?v=baa6ffde28a5";
-import { footSections } from "./foot-sections.js?v=baa6ffde28a5";
-import { footNotes } from "./foot-notes.js?v=baa6ffde28a5";
-import { keepFocus } from "./board-util.js?v=baa6ffde28a5";
-import { useCounts } from "./q-odds.js?v=baa6ffde28a5";
-import { withoutOldFilter } from "./pool-view.js?v=baa6ffde28a5";
-import { SORT_KEYS } from "./player-table.js?v=baa6ffde28a5";
-import { boxNote, absenceNote } from "./box-note.js?v=baa6ffde28a5";
+import { paletteOf } from "./teams.js?v=c018a16c6527";
+import { assignColours } from "./colours.js?v=c018a16c6527";
+import { sourceRows } from "./sources-panel.js?v=c018a16c6527";
+import { codeLineHtml, warnFootHtml } from "./board-check-foot.js?v=c018a16c6527";
+import { footSections } from "./foot-sections.js?v=c018a16c6527";
+import { footNotes } from "./foot-notes.js?v=c018a16c6527";
+import { keepFocus } from "./board-util.js?v=c018a16c6527";
+import { useCounts } from "./q-odds.js?v=c018a16c6527";
+import { withoutOldFilter } from "./pool-view.js?v=c018a16c6527";
+import { SORT_KEYS } from "./player-table.js?v=c018a16c6527";
+import { boxNote, absenceNote } from "./box-note.js?v=c018a16c6527";
 import {
   applyHeld,
   mergeFresh,
@@ -19,13 +19,13 @@ import {
   rememberRows,
   rosterCleanup,
   statusLine,
-} from "./slate-refresh.js?v=baa6ffde28a5";
-import { pressSettle } from "./press-settle.js?v=baa6ffde28a5";
-import { teamsOf } from "./filters.js?v=baa6ffde28a5";
-import { loadView } from "./view-memory.js?v=baa6ffde28a5";
-import { picksByMode, footOf } from "./board-saves.js?v=baa6ffde28a5";
-import { combineSettled } from "./no-picks.js?v=baa6ffde28a5";
-import { waitToBuild } from "./build-progress.js?v=baa6ffde28a5";
+} from "./slate-refresh.js?v=c018a16c6527";
+import { pressSettle } from "./press-settle.js?v=c018a16c6527";
+import { teamsOf } from "./filters.js?v=c018a16c6527";
+import { loadView } from "./view-memory.js?v=c018a16c6527";
+import { picksByMode, footOf } from "./board-saves.js?v=c018a16c6527";
+import { combineSettled } from "./no-picks.js?v=c018a16c6527";
+import { waitToBuild } from "./build-progress.js?v=c018a16c6527";
 import {
   $,
   TABS,
@@ -66,7 +66,7 @@ import {
   renderAll,
   picks,
   editors,
-} from "./board.js?v=baa6ffde28a5";
+} from "./board.js?v=c018a16c6527";
 
 export let loadGen = 0,
   loadsOpen = 0; // the newest load wins: an older one that comes back late is dropped; no refresh check runs while one is in flight
@@ -198,6 +198,7 @@ export function renderSources() {
   S.carriedShown = JSON.stringify(carried);
   const kept = s ? scenarioConsole.typedKept?.(S.name) : null; // his typed minutes the app could not turn into adjustments (the review of 12-23, finding 4)
   const warn =
+    codeLineHtml(S.codeLine) +
     (s ? warnFootHtml(s.board_check, s.his_in_pool, carried) : "") +
     (kept
       ? `<div class="bwarn">${String(kept).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch])}</div>`

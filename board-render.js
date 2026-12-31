@@ -1,14 +1,14 @@
 // The board page's drawing of the header, games strip, Player list head and rows, moved out of board.js.
-import { keepFocus, slateRefMs } from "./board-util.js?v=baa6ffde28a5";
-import { inPoolView } from "./pool-view.js?v=baa6ffde28a5";
-import { fitGameStrip } from "./games-fit.js?v=baa6ffde28a5";
-import { fitPlayerCol } from "./player-fit.js?v=baa6ffde28a5";
-import { sortNote } from "./columns.js?v=baa6ffde28a5";
-import { valueScale, floorValue, headHtml, rowEntries, begunMen, comparePlayers, minSourceOf } from "./player-table.js?v=baa6ffde28a5";
-import { filterPlayers } from "./filters.js?v=baa6ffde28a5";
-import { oppOpen } from "./opp-view.js?v=baa6ffde28a5";
-import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=baa6ffde28a5";
-import { renderSources } from "./board-load.js?v=baa6ffde28a5";
+import { keepFocus, slateRefMs } from "./board-util.js?v=c018a16c6527";
+import { inPoolView } from "./pool-view.js?v=c018a16c6527";
+import { fitGameStrip } from "./games-fit.js?v=c018a16c6527";
+import { fitPlayerCol } from "./player-fit.js?v=c018a16c6527";
+import { sortNote } from "./columns.js?v=c018a16c6527";
+import { valueScale, floorValue, headHtml, rowEntries, begunMen, comparePlayers, minSourceOf } from "./player-table.js?v=c018a16c6527";
+import { filterPlayers } from "./filters.js?v=c018a16c6527";
+import { oppOpen } from "./opp-view.js?v=c018a16c6527";
+import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=c018a16c6527";
+import { renderSources } from "./board-load.js?v=c018a16c6527";
 import {
   $,
   colourOf,
@@ -37,7 +37,7 @@ import {
   renderFilterMarks,
   renderChips,
   editors,
-} from "./board.js?v=baa6ffde28a5";
+} from "./board.js?v=c018a16c6527";
 
 // ---------- header ----------
 export const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)

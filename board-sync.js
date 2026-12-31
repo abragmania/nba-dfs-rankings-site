@@ -1,9 +1,10 @@
 // The board page's slate-list sync, the check-all and the Pull now button, moved out of board.js.
-import { slateRefMs } from "./board-util.js?v=baa6ffde28a5";
-import { followNewest } from "./slate-refresh.js?v=baa6ffde28a5";
-import { createPullNow, firstTipOf, allStarted } from "./pull-now.js?v=baa6ffde28a5";
-import { loadsOpen, loadSlate, renderUpdLine, drawTop, formHasFocus } from "./board-load.js?v=baa6ffde28a5";
-import { S, api, panel, scenarioConsole, refresher, boardMarks } from "./board.js?v=baa6ffde28a5";
+import { slateRefMs } from "./board-util.js?v=c018a16c6527";
+import { followNewest } from "./slate-refresh.js?v=c018a16c6527";
+import { createPullNow, firstTipOf, allStarted } from "./pull-now.js?v=c018a16c6527";
+import { createCodeWatch, reloadWaits, stampOf, triedCommits } from "./app-code.js?v=c018a16c6527";
+import { loadsOpen, loadSlate, renderUpdLine, renderSources, drawTop, formHasFocus } from "./board-load.js?v=c018a16c6527";
+import { S, api, panel, scenarioConsole, scenarioTab, cash, gm, cv, refresher, boardMarks } from "./board.js?v=c018a16c6527";
 
 /** Re-reads the slate list: a slate that appeared joins the menu, and the board moves to it when he was on the previous newest (slate-refresh.js followNewest); an older pick stays. */
 let syncing = false;
@@ -47,7 +48,30 @@ export const checkAll = () =>
   })().finally(() => {
     checking = null;
   }));
+/** Whether the box he is in holds something typed that it has not taken up yet. */
+const halfTyped = (el = document.activeElement) => el?.defaultValue !== undefined && el.value !== el.defaultValue;
+const takeCode = createCodeWatch({
+  from: stampOf(),
+  tried: triedCommits(),
+  held: () =>
+    reloadWaits({
+      running: panel.running(),
+      late: panel.lateSwap(),
+      typing: formHasFocus() || halfTyped(),
+      scenario: scenarioTab,
+      cash,
+      gm,
+      cv,
+      doc: document,
+    }),
+  reload: () => location.reload(),
+  show: (line) => {
+    S.codeLine = line;
+    renderSources();
+  },
+}); // a new app under an open page, and the line when the app could not be moved onto newer code (app-code.js)
 export const pullNow = createPullNow({
+  onStatus: (st) => takeCode(st?.code),
   reload: () => checkAll(),
   runner: globalThis.nbadfsSitePull ?? null,
   firstTipMs: () => firstTipOf(S.players, slateRefMs(S.name) ?? Date.now()),

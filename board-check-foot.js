@@ -1,6 +1,6 @@
 // The board self-check at the foot of the Player list page (G65, G64): never in the main view. All clear is one quiet line; a failure is one plain line each, a conflict between sources its own named line.
 // What could not be checked or was left out (the note lines) stays in the API answer, never on the page (Adam 11-19). Pure strings (tested in node); board.js owns the element. The answer is slate.board_check (server/slate/board-check.js).
-import { esc, isoToEastern } from "./board-util.js?v=baa6ffde28a5";
+import { esc, isoToEastern } from "./board-util.js?v=c018a16c6527";
 
 /** The self-check's failures told apart: { figures (do not follow from their inputs), names (men of a source not matched to the right man: board-check.js player_names) }. A name is no figure, so it never reads as one. Pure. */
 export function failCounts(bc) {
@@ -85,6 +85,9 @@ export const checkActionLines = (bc) => checkFootLines(bc).filter((l) => l.cls !
 /** The lines that only explain, in order: what was not checked, each exemption, the depth-chart notes. Never on the page (Adam 11-19, 12:45 PM: "none of this is helpful"); they stay in the API answer. */
 export const checkNoteLines = (bc) => checkFootLines(bc).filter((l) => l.cls === "note");
 const linesHtml = (lines) => lines.map((l) => `<div class="bc-${l.cls}">${esc(l.text)}</div>`).join("");
+
+/** The line about the app's or the page's own code (app-code.js): the app could not be moved onto GitHub's newer code, or this page's reload onto it waits for him or did not work; in the same place and style; "" without one. */
+export const codeLineHtml = (line) => (line ? linesHtml([{ cls: "bad", text: line }]) : "");
 
 /** The foot's html: the action lines, one each; "" when there is nothing to say. */
 export function checkFootHtml(bc) {
