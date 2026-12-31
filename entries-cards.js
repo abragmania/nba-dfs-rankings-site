@@ -13,12 +13,12 @@
 //   ctl      (id, man, slot) -> the padlock cell's HTML, "" for an empty cell; a man who stays has the lock there instead; without ctl the rows have no such column
 //   lead, right, sub, foot, after   HTML: before the title, at the header's right, under the header, at the foot's right, under the foot; optional
 //   cls, attrs   added to the card's own element; optional
-import { esc, isOutMan } from "./lsw-common.js?v=21d7195c6cfe";
-import { ICON } from "./board-util.js?v=21d7195c6cfe";
-import { cardRowHtml } from "./card-row.js?v=21d7195c6cfe";
-import { SALARY_CAP, SLOTS } from "./slots.js?v=21d7195c6cfe";
-import { isCashSpot } from "./spot-name.js?v=21d7195c6cfe";
-import { cash, isEmpty } from "./entries-plan.js?v=21d7195c6cfe";
+import { esc, isOutMan } from "./lsw-common.js?v=8b309df5d23e";
+import { ICON } from "./board-util.js?v=8b309df5d23e";
+import { cardRowHtml } from "./card-row.js?v=8b309df5d23e";
+import { SALARY_CAP, SLOTS } from "./slots.js?v=8b309df5d23e";
+import { isCashSpot } from "./spot-name.js?v=8b309df5d23e";
+import { cash, isEmpty } from "./entries-plan.js?v=8b309df5d23e";
 
 export const kindOf = (name) => (isCashSpot(name) ? "cash" : "gpp");
 export const num = (n) => (Number.isFinite(n) ? n.toFixed(1) : "—");

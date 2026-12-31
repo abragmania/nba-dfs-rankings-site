@@ -5,10 +5,10 @@
 // What he presses on a man, Lock, Exclude, In or Out, is a list in this page's memory and nothing else (cash-temp.js): no other tab reads it, no press saves anything, and leaving the screen and
 // coming back keeps it until Start over, another slate or a reload. The one thing that saves is Use as my working lineup, through the panel's own path.
 // The search is asked of the server only when what it reads changes (cash-share.js), in two steps: the untouched board, which the changes are compared with, then the same board with his changes.
-import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=21d7195c6cfe";
-import { createShareAsk } from "./cash-share.js?v=21d7195c6cfe";
-import { cashContext, screenNotes } from "./cash-notes.js?v=21d7195c6cfe";
-import { placeByPosition, COLUMNS } from "./cash-place.js?v=21d7195c6cfe";
+import { cashRanks, rankedLineup, leaveOut, questionOf, questionNow } from "./cash-rank.js?v=8b309df5d23e";
+import { createShareAsk } from "./cash-share.js?v=8b309df5d23e";
+import { cashContext, screenNotes } from "./cash-notes.js?v=8b309df5d23e";
+import { placeByPosition, COLUMNS } from "./cash-place.js?v=8b309df5d23e";
 import {
   stageHtml,
   mustHtml,
@@ -25,21 +25,21 @@ import {
   quietColumnHtml,
   SHOWN,
   noteText,
-} from "./cash-cards.js?v=21d7195c6cfe";
-import { IPAD_QUERY } from "./columns.js?v=21d7195c6cfe";
-import { footHtml } from "./cash-foot.js?v=21d7195c6cfe";
-import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=21d7195c6cfe";
-import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=21d7195c6cfe";
-import { createWhatifLayer } from "./whatif-page.js?v=21d7195c6cfe";
-import { MAX_LAYER } from "./whatif-layer.js?v=21d7195c6cfe";
-import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=21d7195c6cfe";
-import { tipSpan } from "./check-clock.js?v=21d7195c6cfe";
-import { inMode } from "./mode-rows.js?v=21d7195c6cfe";
-import { filterPlayers } from "./filters.js?v=21d7195c6cfe";
-import { fitMen, fitNames } from "./fit-names.js?v=21d7195c6cfe";
-import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=21d7195c6cfe";
-import { createHeads } from "./head-src.js?v=21d7195c6cfe";
-import { createOddsClock } from "./q-odds.js?v=21d7195c6cfe";
+} from "./cash-cards.js?v=8b309df5d23e";
+import { IPAD_QUERY } from "./columns.js?v=8b309df5d23e";
+import { footHtml } from "./cash-foot.js?v=8b309df5d23e";
+import { liveHtml, seatedLineup, breaksList, spotProblem } from "./cash-live.js?v=8b309df5d23e";
+import { press, has, idsOf, changesSearch, settle, savedNotHere, bringSaved, lineupChange } from "./cash-temp.js?v=8b309df5d23e";
+import { createWhatifLayer } from "./whatif-page.js?v=8b309df5d23e";
+import { MAX_LAYER } from "./whatif-layer.js?v=8b309df5d23e";
+import { timeWords, keptWords, OUT_OF_REACH } from "./cash-time.js?v=8b309df5d23e";
+import { tipSpan } from "./check-clock.js?v=8b309df5d23e";
+import { inMode } from "./mode-rows.js?v=8b309df5d23e";
+import { filterPlayers } from "./filters.js?v=8b309df5d23e";
+import { fitMen, fitNames } from "./fit-names.js?v=8b309df5d23e";
+import { keepFocus, slateRefMs, remScale } from "./board-util.js?v=8b309df5d23e";
+import { createHeads } from "./head-src.js?v=8b309df5d23e";
+import { createOddsClock } from "./q-odds.js?v=8b309df5d23e";
 
 const TAB_COLUMNS = { ALL: COLUMNS, UTIL: COLUMNS, G: ["PG", "SG"], F: ["SF", "PF"] };
 /** The columns a position chip shows, and whether each is shown whole. Pure. */

@@ -3,22 +3,22 @@
 // here: every action is a request to the engine through the route, and the screen draws what comes back. The server reads the slate fresh on
 // every request, so a refreshed board shows here on the next one (the screen asks again every 20 seconds while it is open). A reply that
 // belongs to another slate, or is older than one already drawn, is thrown away.
-import { esc, money, outcomeLine, replyVerdict, tidyReasons, nameOpen, marksFootHtml } from "./lsw-common.js?v=21d7195c6cfe";
-import { uploadHtml } from "./lsw-upload.js?v=21d7195c6cfe";
-import { allHtml } from "./lsw-all.js?v=21d7195c6cfe";
-import { spotHtml } from "./lsw-spot.js?v=21d7195c6cfe";
-import { lineupName, entrySpotOptions, lineupOptions, entriesHtml, lineupsHtml, tabStatus } from "./lsw-maps.js?v=21d7195c6cfe";
-import { exportHtml } from "./lsw-export.js?v=21d7195c6cfe";
-import { gamesHtml } from "./lsw-games.js?v=21d7195c6cfe";
-import { byLineupHtml, lateNoLine } from "./lsw-lineups.js?v=21d7195c6cfe";
-import { datedStamp, slateRefMs, topStamps, tipMs, keepFocus } from "./board-util.js?v=21d7195c6cfe";
-import { figureAsOf } from "./card.js?v=21d7195c6cfe";
-import { showActive } from "./lineups-panel.js?v=21d7195c6cfe";
-import { refillState } from "./settings-panel.js?v=21d7195c6cfe";
-import { LATE } from "./no-picks.js?v=21d7195c6cfe";
-import { guardedAct } from "./lsw-export-guard.js?v=21d7195c6cfe";
-import { onClick, onChange, onInput } from "./lsw-events.js?v=21d7195c6cfe";
-import { readFile, loadSaved } from "./lsw-upload-flow.js?v=21d7195c6cfe";
+import { esc, money, outcomeLine, replyVerdict, tidyReasons, nameOpen, marksFootHtml } from "./lsw-common.js?v=8b309df5d23e";
+import { uploadHtml } from "./lsw-upload.js?v=8b309df5d23e";
+import { allHtml } from "./lsw-all.js?v=8b309df5d23e";
+import { spotHtml } from "./lsw-spot.js?v=8b309df5d23e";
+import { lineupName, entrySpotOptions, lineupOptions, entriesHtml, lineupsHtml, tabStatus } from "./lsw-maps.js?v=8b309df5d23e";
+import { exportHtml } from "./lsw-export.js?v=8b309df5d23e";
+import { gamesHtml } from "./lsw-games.js?v=8b309df5d23e";
+import { byLineupHtml, lateNoLine } from "./lsw-lineups.js?v=8b309df5d23e";
+import { datedStamp, slateRefMs, topStamps, tipMs, keepFocus } from "./board-util.js?v=8b309df5d23e";
+import { figureAsOf } from "./card.js?v=8b309df5d23e";
+import { showActive } from "./lineups-panel.js?v=8b309df5d23e";
+import { refillState } from "./settings-panel.js?v=8b309df5d23e";
+import { LATE } from "./no-picks.js?v=8b309df5d23e";
+import { guardedAct } from "./lsw-export-guard.js?v=8b309df5d23e";
+import { onClick, onChange, onInput } from "./lsw-events.js?v=8b309df5d23e";
+import { readFile, loadSaved } from "./lsw-upload-flow.js?v=8b309df5d23e";
 export {
   askSpot,
   doExport,
@@ -31,7 +31,7 @@ export {
   fillSpots,
   undoFillSpots,
   askGo,
-} from "./lsw-upload-flow.js?v=21d7195c6cfe";
+} from "./lsw-upload-flow.js?v=8b309df5d23e";
 
 const POLL_MS = 20000;
 export const $ = (id) => document.getElementById(id);
@@ -558,7 +558,7 @@ export function mountLateSwap(opts = {}) {
   if (root) return;
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = "lsw.css?v=21d7195c6cfe";
+  css.href = "lsw.css?v=8b309df5d23e";
   document.head.append(css);
   root = document.createElement("section");
   root.id = "lsw";

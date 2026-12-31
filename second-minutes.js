@@ -1,8 +1,8 @@
 // The second minutes model's prediction: what one team's men get tonight from a model already fitted (server/minutes2/ fits it and is where every figure here comes from). Kept in this folder because the Console
 // works its minutes in the browser, which is served server/board alone. Starters stand at their own figure, the bench at the learned model's, then the team is fitted to 240. Pure, no file or environment
 // reads; tests/minutes2.test.mjs.
-import { TEAM_MINUTES } from "./team-minutes.js?v=21d7195c6cfe";
-import { isNum } from "./is-num.js?v=21d7195c6cfe";
+import { TEAM_MINUTES } from "./team-minutes.js?v=8b309df5d23e";
+import { isNum } from "./is-num.js?v=8b309df5d23e";
 
 /** A man's own figures the bench model reads, in the order it reads them: the first of features.js FEATURES, which says what each is. */
 export const FORM_KEYS = Object.freeze([

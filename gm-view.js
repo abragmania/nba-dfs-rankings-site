@@ -4,16 +4,16 @@
 // What the rows do not carry (games missed, comebacks, headshots) is one small answer for the whole slate asked for when the tab is open (GET .../gm, server/slate/gm-route.js), so switching teams asks
 // nothing. Who gains if a Questionable man sits is worked for the team on show by the what-if engine the Scenario tab and the cash ranks use, and so is the screen's own what-if (Adam 11:00 AM 12-22):
 // any man flipped to sit or, when out, to play, the team redrawn from the engine's answer. That is held on this page alone, is never saved, and ends with the team, the pull or the tab.
-import { questionNow } from "./cash-rank.js?v=21d7195c6cfe";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=21d7195c6cfe";
-import { createHeads } from "./head-src.js?v=21d7195c6cfe";
-import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=21d7195c6cfe";
-import { gainWords, whatIfWords } from "./gm-words.js?v=21d7195c6cfe";
-import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=21d7195c6cfe";
-import { runWhatIf, emptyEdits } from "./whatif-model.js?v=21d7195c6cfe";
-import { outFor } from "./figures.js?v=21d7195c6cfe";
-import { teamStarted } from "./console-tipped.js?v=21d7195c6cfe";
-import { tipMs, slateRefMs } from "./board-util.js?v=21d7195c6cfe";
+import { questionNow } from "./cash-rank.js?v=8b309df5d23e";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=8b309df5d23e";
+import { createHeads } from "./head-src.js?v=8b309df5d23e";
+import { teamModel, gainsIf, seatsIf, whatIfRows, newsScore, newsMark, onStage } from "./gm-model.js?v=8b309df5d23e";
+import { gainWords, whatIfWords } from "./gm-words.js?v=8b309df5d23e";
+import { pickerHtml, sceneHtml, footHtml } from "./gm-cards.js?v=8b309df5d23e";
+import { runWhatIf, emptyEdits } from "./whatif-model.js?v=8b309df5d23e";
+import { outFor } from "./figures.js?v=8b309df5d23e";
+import { teamStarted } from "./console-tipped.js?v=8b309df5d23e";
+import { tipMs, slateRefMs } from "./board-util.js?v=8b309df5d23e";
 
 const named = (men, max = 8) =>
   `${men.slice(0, max).join(", ")}${men.length > max ? ` and ${men.length - max} more` : ""}`;

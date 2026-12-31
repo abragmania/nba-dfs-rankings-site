@@ -1,7 +1,7 @@
 // The Pull now freshness tag and its words: the age limits, the first tip, the age and pulled words and the freshness verdict, moved out of pull-now.js.
-import { esc, tipMs, etStamp } from "./board-util.js?v=21d7195c6cfe";
-import { stuckSources } from "./pull-sources.js?v=21d7195c6cfe";
-import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=21d7195c6cfe";
+import { esc, tipMs, etStamp } from "./board-util.js?v=8b309df5d23e";
+import { stuckSources } from "./pull-sources.js?v=8b309df5d23e";
+import { etClock, GOOD_RESULT, busyOf, CHECK_READ } from "./pull-now.js?v=8b309df5d23e";
 
 // ---------- the freshness tag: one coloured word for "am I current?" (green / amber / red), beside the Pull now button ----------
 export const FRESH_WINDOW_MS = 2 * 3_600_000; // the age limits bite only in the 2 hours before the first tip (and after it)

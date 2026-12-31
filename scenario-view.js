@@ -1,13 +1,13 @@
 // The Scenario tab's markup (layout A of the 11-19 mock-ups, Adam's pick; his yes 12:42 PM 11-20): a top bar (team, what-if men, view, Arm, Save), the saved row, the one-line summary,
 // then the full table (Min, Usg, DK/min, Proj, Value: index 0, index 1 and the change) or the ripple view (only the men who change, biggest first, with a bar). Index 1's Min, Usg and DK/min are
 // boxes he types in. Notes, counts and the arm word sit at the foot only (G64). Pure: each builder takes what it draws and returns html. A missing figure is a dash with its reason, never 0 (R1).
-import { esc, logo } from "./board-util.js?v=21d7195c6cfe";
-import { shortName } from "./card-row.js?v=21d7195c6cfe";
-import { isNum } from "./figures.js?v=21d7195c6cfe";
-import { summaryText, rippleRows } from "./whatif-model.js?v=21d7195c6cfe";
-import { questionNow, isQD } from "./cash-rank.js?v=21d7195c6cfe";
-import { oddsLabel } from "./q-odds.js?v=21d7195c6cfe";
-import { doubtfulNow } from "./figures.js?v=21d7195c6cfe";
+import { esc, logo } from "./board-util.js?v=8b309df5d23e";
+import { shortName } from "./card-row.js?v=8b309df5d23e";
+import { isNum } from "./figures.js?v=8b309df5d23e";
+import { summaryText, rippleRows } from "./whatif-model.js?v=8b309df5d23e";
+import { questionNow, isQD } from "./cash-rank.js?v=8b309df5d23e";
+import { oddsLabel } from "./q-odds.js?v=8b309df5d23e";
+import { doubtfulNow } from "./figures.js?v=8b309df5d23e";
 
 const DASH = (why) => `<span class="sn-miss" title="${esc(why)}">—</span>`;
 const fx = (v, dp, why = "no figure") => (isNum(v) ? v.toFixed(dp) : DASH(why));
@@ -70,14 +70,10 @@ export function barHtml({
       ? `<button class="sn-chip" data-sn="add">+ add another player</button>`
       : "";
   const vw = (k, l) => `<button class="sn-chip${view === k ? " on" : ""}" data-sn="view" data-v="${k}">${l}</button>`;
-  return (
-    `<div class="sn-bar"><span class="sn-k">TEAM</span>${teamSel}<span class="sn-k">WHAT IF</span>${picks}${add}${outs.length ? startsHtml(starts, startMen, nameOf) : ""}<span class="sn-gap"></span><span class="sn-k">VIEW</span>${vw("ripple", "Ripple")}${vw("full", "Full table")}<span class="sn-grow"></span>` +
-    `<button class="sn-arm${armed ? " on" : ""}" data-sn="arm" title="Armed: when our feeds rule ${many ? "all of them" : "him"} Out${starts.length ? " and the confirmed five has its starters" : ""}, its numbers go on the board as your Console work; of several that fit, the one with the most conditions"${outs.length ? "" : " disabled"}><span class="sn-sw"></span>Use these numbers if ${many ? "they're" : "he's"} ruled Out</button>` +
-    `<button class="sn-save" data-sn="save"${save.disabled ? " disabled" : ""} title="${esc(save.title ?? "")}">${esc(save.label)}</button></div>`
-  );
+  return `<div class="sn-bar"><span class="sn-k">TEAM</span>${teamSel}<span class="sn-k">WHAT IF</span>${picks}${add}${outs.length ? startsHtml(starts, startMen, nameOf) : ""}<span class="sn-gap"></span><span class="sn-k">VIEW</span>${vw("ripple", "Ripple")}${vw("full", "Full table")}<span class="sn-grow"></span></div>`;
 }
 
-/** The saved row: the team's what-ifs, the one on show lit, an armed one marked; the compare-against choice at the right. */
+/** The saved row: the team's what-ifs saved before the Save button came off the tab (Adam 2:11 PM 12-31), none shown when there are none, the one on show lit, an armed one marked; the compare-against choice at the right. */
 export function savedHtml(list, curId) {
   const chips = list.length
     ? list
@@ -86,8 +82,8 @@ export function savedHtml(list, curId) {
             `<span class="sn-saved${w.id === curId ? " on" : ""}"><button class="sn-chip" data-sn="load" data-id="${esc(w.id)}" title="${esc(w.last?.text ?? (w.armed ? "Armed" : "Not armed"))}">${w.armed ? '<i class="sn-dot" title="Armed"></i>' : ""}${esc(w.name)}</button><button class="sn-x" data-sn="drop" data-id="${esc(w.id)}" title="Delete this what-if">×</button></span>`,
         )
         .join("")
-    : '<span class="sn-none">none yet on this team</span>';
-  return `<div class="sn-bar"><span class="sn-k">SAVED</span>${chips}<span class="sn-grow"></span><span class="sn-k">compare against</span><span class="sn-chip on" title="Index 0: our engine on the team as the board holds it now">Current board</span></div>`;
+    : "";
+  return `<div class="sn-bar">${chips ? '<span class="sn-k">SAVED</span>' : ""}${chips}<span class="sn-grow"></span><span class="sn-k">compare against</span><span class="sn-chip on" title="Index 0: our engine on the team as the board holds it now">Current board</span></div>`;
 }
 
 /** The one-line summary. */

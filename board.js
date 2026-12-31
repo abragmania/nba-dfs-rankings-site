@@ -1,64 +1,64 @@
 // The NBA board page: loads a slate from the API and draws the header, games strip, player table, Out chips and optimizer panel.
 // Every figure is read from the slate file or its route as given; a missing one is shown as an em dash with a title, never zero.
-import "./look.js?v=21d7195c6cfe"; // first: opened with ?look=1 the page reads only, every request marked look-only, and this must be in place before any other module's code runs
-import { teamColors } from "./teams.js?v=21d7195c6cfe";
-import { footNotes, installWhy } from "./foot-notes.js?v=21d7195c6cfe";
-import { shownPicks } from "./excluded.js?v=21d7195c6cfe";
-import { esc, tipWhen, tipMs, slateRefMs, shortTime, keepFocus, datedStamp } from "./board-util.js?v=21d7195c6cfe";
-import { createPanel } from "./panel.js?v=21d7195c6cfe";
-import { initCard, figureSource, figureAsOf } from "./card.js?v=21d7195c6cfe";
-import { cardRoles, boardMinutes } from "./card-role.js?v=21d7195c6cfe";
-import { createCardHeads } from "./head-src.js?v=21d7195c6cfe";
-import { doubtMen } from "./scenario-view.js?v=21d7195c6cfe";
-import { bumpPatch } from "./bump-control.js?v=21d7195c6cfe";
-import { bumpOf } from "./instant-overrides.js?v=21d7195c6cfe";
-import { createRowPatch } from "./row-patch.js?v=21d7195c6cfe";
-import { DEFAULT_POOL_VIEW, POOL_VIEWS } from "./pool-view.js?v=21d7195c6cfe";
-import { createPickClicks } from "./pick-clicks.js?v=21d7195c6cfe";
-import { fitGameStrip } from "./games-fit.js?v=21d7195c6cfe";
-import { createEditors } from "./cell-editor.js?v=21d7195c6cfe";
-import { askConfirm, CONFIRM } from "./confirm.js?v=21d7195c6cfe";
-import { loadWithRetry } from "./load-retry.js?v=21d7195c6cfe";
-import { columnsControl } from "./columns.js?v=21d7195c6cfe";
-import { firstDir } from "./player-table.js?v=21d7195c6cfe";
-import { freshBoxes } from "./box-note.js?v=21d7195c6cfe";
-import { CHECK_MS, createRefresher, pickSlate, picksOnBoard, pullOf } from "./slate-refresh.js?v=21d7195c6cfe";
-import { createCheckClock } from "./check-clock.js?v=21d7195c6cfe";
-import { clockNow } from "./board-views.js?v=21d7195c6cfe"; // the header's clock
-import { noFilters, clearSearchOnClick, clearViewFilters } from "./filters.js?v=21d7195c6cfe";
-import { mountBoardSwitch } from "./board-switch.js?v=21d7195c6cfe";
-import { holdPlayerCol, holdToShown, shownHeads } from "./player-fit.js?v=21d7195c6cfe";
-import { limitPatch } from "./row-limits.js?v=21d7195c6cfe";
-import { toggleOpp } from "./opp-view.js?v=21d7195c6cfe"; // the opponent breakdown under a row (Adam 3:21 PM 12-09, direction A)
-import { saveView, DEFAULT_SORT } from "./view-memory.js?v=21d7195c6cfe";
-import { loadTheme, saveTheme, themeClasses } from "./theme.js?v=21d7195c6cfe";
-import { createConsole } from "./console.js?v=21d7195c6cfe";
-import { createScenarioTab } from "./scenario-tab.js?v=21d7195c6cfe";
-import { createMinutesTab } from "./minutes-page.js?v=21d7195c6cfe";
-import { createLogTab } from "./log-tab.js?v=21d7195c6cfe";
-import { createNewsCol } from "./news-col.js?v=21d7195c6cfe";
-import { createFiveAlert } from "./five-alert.js?v=21d7195c6cfe";
-import { fetchWhenUp, WAIT_LINE } from "./wait-fetch.js?v=21d7195c6cfe";
-import { noteActs, withAct } from "./act-stamp.js?v=21d7195c6cfe";
-import { createLineupBar } from "./lineup-bar.js?v=21d7195c6cfe";
-import { createBoardMarks } from "./board-marks.js?v=21d7195c6cfe";
-import { confirmedByGame } from "./game-borders.js?v=21d7195c6cfe";
-import { mountLateSwap, lateSwapNoChanged } from "./lsw-main.js?v=21d7195c6cfe";
-import { mountEntries } from "./entries-main.js?v=21d7195c6cfe";
-import { createOptStrip } from "./opt-strip.js?v=21d7195c6cfe";
-import { createToast } from "./toast.js?v=21d7195c6cfe";
-import { createSaves, carriedLine, troubleLine, PICK_MODES, marksLines } from "./board-saves.js?v=21d7195c6cfe";
-import { workCarriedLine } from "./work-panel.js?v=21d7195c6cfe";
-import { createFullScreen } from "./board-fullscreen.js?v=21d7195c6cfe";
-import { createNoPicks, LATE } from "./no-picks.js?v=21d7195c6cfe";
-import { onSite } from "./site-ro.js?v=21d7195c6cfe";
-import { createWaitParts, sendHold, waitToBuild } from "./build-progress.js?v=21d7195c6cfe";
-import { createPhone } from "./phone.js?v=21d7195c6cfe";
-import { createGmView } from "./gm-view.js?v=21d7195c6cfe"; // GM Mode, the third tab beside Player list and Cash ranks (Adam 3:17 PM 12-16)
-import { createInjView } from "./inj-view.js?v=21d7195c6cfe"; // Injuries, the fourth, beside GM Mode (Adam 2:16 PM 12-23)
-import { createConstellation } from "./constellation.js?v=21d7195c6cfe"; // the Constellation tab (Adam 2:50 PM 12-11)
-import { createCashView } from "./cash-view.js?v=21d7195c6cfe"; // the Cash ranks screen: what Adam tries there stays there, so nothing below reads it
-import { createWhatifLayer } from "./whatif-page.js?v=21d7195c6cfe";
+import "./look.js?v=8b309df5d23e"; // first: opened with ?look=1 the page reads only, every request marked look-only, and this must be in place before any other module's code runs
+import { teamColors } from "./teams.js?v=8b309df5d23e";
+import { footNotes, installWhy } from "./foot-notes.js?v=8b309df5d23e";
+import { shownPicks } from "./excluded.js?v=8b309df5d23e";
+import { esc, tipWhen, tipMs, slateRefMs, shortTime, keepFocus, datedStamp } from "./board-util.js?v=8b309df5d23e";
+import { createPanel } from "./panel.js?v=8b309df5d23e";
+import { initCard, figureSource, figureAsOf } from "./card.js?v=8b309df5d23e";
+import { cardRoles, boardMinutes } from "./card-role.js?v=8b309df5d23e";
+import { createCardHeads } from "./head-src.js?v=8b309df5d23e";
+import { doubtMen } from "./scenario-view.js?v=8b309df5d23e";
+import { bumpPatch } from "./bump-control.js?v=8b309df5d23e";
+import { bumpOf } from "./instant-overrides.js?v=8b309df5d23e";
+import { createRowPatch } from "./row-patch.js?v=8b309df5d23e";
+import { DEFAULT_POOL_VIEW, POOL_VIEWS } from "./pool-view.js?v=8b309df5d23e";
+import { createPickClicks } from "./pick-clicks.js?v=8b309df5d23e";
+import { fitGameStrip } from "./games-fit.js?v=8b309df5d23e";
+import { createEditors } from "./cell-editor.js?v=8b309df5d23e";
+import { askConfirm, CONFIRM } from "./confirm.js?v=8b309df5d23e";
+import { loadWithRetry } from "./load-retry.js?v=8b309df5d23e";
+import { columnsControl } from "./columns.js?v=8b309df5d23e";
+import { firstDir } from "./player-table.js?v=8b309df5d23e";
+import { freshBoxes } from "./box-note.js?v=8b309df5d23e";
+import { CHECK_MS, createRefresher, pickSlate, picksOnBoard, pullOf } from "./slate-refresh.js?v=8b309df5d23e";
+import { createCheckClock } from "./check-clock.js?v=8b309df5d23e";
+import { clockNow } from "./board-views.js?v=8b309df5d23e"; // the header's clock
+import { noFilters, clearSearchOnClick, clearViewFilters } from "./filters.js?v=8b309df5d23e";
+import { mountBoardSwitch } from "./board-switch.js?v=8b309df5d23e";
+import { holdPlayerCol, holdToShown, shownHeads } from "./player-fit.js?v=8b309df5d23e";
+import { limitPatch } from "./row-limits.js?v=8b309df5d23e";
+import { toggleOpp } from "./opp-view.js?v=8b309df5d23e"; // the opponent breakdown under a row (Adam 3:21 PM 12-09, direction A)
+import { saveView, DEFAULT_SORT } from "./view-memory.js?v=8b309df5d23e";
+import { loadTheme, saveTheme, themeClasses } from "./theme.js?v=8b309df5d23e";
+import { createConsole } from "./console.js?v=8b309df5d23e";
+import { createScenarioTab } from "./scenario-tab.js?v=8b309df5d23e";
+import { createMinutesTab } from "./minutes-page.js?v=8b309df5d23e";
+import { createLogTab } from "./log-tab.js?v=8b309df5d23e";
+import { createNewsCol } from "./news-col.js?v=8b309df5d23e";
+import { createFiveAlert } from "./five-alert.js?v=8b309df5d23e";
+import { fetchWhenUp, WAIT_LINE } from "./wait-fetch.js?v=8b309df5d23e";
+import { noteActs, withAct } from "./act-stamp.js?v=8b309df5d23e";
+import { createLineupBar } from "./lineup-bar.js?v=8b309df5d23e";
+import { createBoardMarks } from "./board-marks.js?v=8b309df5d23e";
+import { confirmedByGame } from "./game-borders.js?v=8b309df5d23e";
+import { mountLateSwap, lateSwapNoChanged } from "./lsw-main.js?v=8b309df5d23e";
+import { mountEntries } from "./entries-main.js?v=8b309df5d23e";
+import { createOptStrip } from "./opt-strip.js?v=8b309df5d23e";
+import { createToast } from "./toast.js?v=8b309df5d23e";
+import { createSaves, carriedLine, troubleLine, PICK_MODES, marksLines } from "./board-saves.js?v=8b309df5d23e";
+import { workCarriedLine } from "./work-panel.js?v=8b309df5d23e";
+import { createFullScreen } from "./board-fullscreen.js?v=8b309df5d23e";
+import { createNoPicks, LATE } from "./no-picks.js?v=8b309df5d23e";
+import { onSite } from "./site-ro.js?v=8b309df5d23e";
+import { createWaitParts, sendHold, waitToBuild } from "./build-progress.js?v=8b309df5d23e";
+import { createPhone } from "./phone.js?v=8b309df5d23e";
+import { createGmView } from "./gm-view.js?v=8b309df5d23e"; // GM Mode, the third tab beside Player list and Cash ranks (Adam 3:17 PM 12-16)
+import { createInjView } from "./inj-view.js?v=8b309df5d23e"; // Injuries, the fourth, beside GM Mode (Adam 2:16 PM 12-23)
+import { createConstellation } from "./constellation.js?v=8b309df5d23e"; // the Constellation tab (Adam 2:50 PM 12-11)
+import { createCashView } from "./cash-view.js?v=8b309df5d23e"; // the Cash ranks screen: what Adam tries there stays there, so nothing below reads it
+import { createWhatifLayer } from "./whatif-page.js?v=8b309df5d23e";
 import {
   loadSlate,
   renderUpdLine,
@@ -68,7 +68,7 @@ import {
   flushHeld,
   press,
   formHasFocus,
-} from "./board-load.js?v=21d7195c6cfe";
+} from "./board-load.js?v=8b309df5d23e";
 import {
   renderBoxNote,
   renderTop,
@@ -77,11 +77,11 @@ import {
   visible,
   renderHead,
   renderRows,
-} from "./board-render.js?v=21d7195c6cfe";
-import { stickyHeights, setFilters, renderTeamChips, renderTabs, renderOuts, renderPick } from "./board-chips.js?v=21d7195c6cfe";
-import { ovKeyOf, applyPlayers, stepRowMinutes } from "./board-players.js?v=21d7195c6cfe";
-import { checkAll, pullNow } from "./board-sync.js?v=21d7195c6cfe";
-import { setScenario, setMinutes, setConsole, setView } from "./board-nav.js?v=21d7195c6cfe";
+} from "./board-render.js?v=8b309df5d23e";
+import { stickyHeights, setFilters, renderTeamChips, renderTabs, renderOuts, renderPick } from "./board-chips.js?v=8b309df5d23e";
+import { ovKeyOf, applyPlayers, stepRowMinutes } from "./board-players.js?v=8b309df5d23e";
+import { checkAll, pullNow } from "./board-sync.js?v=8b309df5d23e";
+import { setScenario, setMinutes, setConsole, setView } from "./board-nav.js?v=8b309df5d23e";
 export { pullNow };
 export {
   stickyHeights,
@@ -92,8 +92,8 @@ export {
   renderOuts,
   renderPick,
   renderAll,
-} from "./board-chips.js?v=21d7195c6cfe";
-export { renderBoxNote, renderTop, renderDropNote, renderGames, renderRows } from "./board-render.js?v=21d7195c6cfe";
+} from "./board-chips.js?v=8b309df5d23e";
+export { renderBoxNote, renderTop, renderDropNote, renderGames, renderRows } from "./board-render.js?v=8b309df5d23e";
 
 export const $ = (id) => document.getElementById(id);
 export const TABS = ["ALL", "PG", "SG", "SF", "PF", "C", "G", "F"];
