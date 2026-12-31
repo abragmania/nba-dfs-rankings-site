@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-30T205015-0500/public/2026-12-30T212046-0500/espn_scoreboard.json; tipped games from the newest read before their tip: NYK@UTA raw/2026-12-30T205015-0500/public/2026-12-30T205015-0500, PHI@PHX raw/2026-12-30T205015-0500/public/2026-12-30T205015-0500): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-30T205015-0500/public/2026-12-30T215017-0500/espn_scoreboard.json; tipped games from the newest read before their tip: NYK@UTA raw/2026-12-30T205015-0500/public/2026-12-30T205015-0500, PHI@PHX raw/2026-12-30T205015-0500/public/2026-12-30T205015-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,14 +52,14 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 77 men in the pool, 25 on the out list",
     "game_lines": "ESPN for 3 of 3 games",
-    "public_read": "raw/2026-12-30T205015-0500/public/2026-12-30T212046-0500",
+    "public_read": "raw/2026-12-30T205015-0500/public/2026-12-30T215017-0500",
     "fallback": null,
     "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (77 men, 3 games). Game lines: ESPN for 3 of 3 games. Games at or past their tip keep ESPN's pre-game line from the newest read before their tip: NYK@UTA, PHI@PHX from raw/2026-12-30T205015-0500/public/2026-12-30T205015-0500. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"NYK@UTA","away":"NYK","home":"UTA","tip":"Wed, Dec 30, 8:00 PM CT","line":"NYK −5.5, total 224.5","favourite":"NYK","spread":-5.5,"total":224.5,"implied":{"NYK":115,"UTA":109.5},"line_source":"espn","twogun":{"line":"NYK −5.5, total 224.5","favourite":"NYK","spread":-5.5,"total":224.5,"implied":{"NYK":115,"UTA":109.5}}},
     {"game":"PHI@PHX","away":"PHI","home":"PHX","tip":"Wed, Dec 30, 8:00 PM CT","line":"PHX −3.5, total 221.5","favourite":"PHX","spread":-3.5,"total":221.5,"implied":{"PHI":109,"PHX":112.5},"line_source":"espn","twogun":{"line":"PHX −3.5, total 221.5","favourite":"PHX","spread":-3.5,"total":221.5,"implied":{"PHI":109,"PHX":112.5}}},
-    {"game":"HOU@GSW","away":"HOU","home":"GSW","tip":"Wed, Dec 30, 9:00 PM CT","line":"HOU −4.5, total 219.5","favourite":"HOU","spread":-4.5,"total":219.5,"implied":{"HOU":112,"GSW":107.5},"line_source":"espn","twogun":{"line":"HOU −4.5, total 219.5","favourite":"HOU","spread":-4.5,"total":219.5,"implied":{"HOU":112,"GSW":107.5}}}
+    {"game":"HOU@GSW","away":"HOU","home":"GSW","tip":"Wed, Dec 30, 9:00 PM CT","line":"HOU −5.5, total 221.5","favourite":"HOU","spread":-5.5,"total":221.5,"implied":{"HOU":113.5,"GSW":108},"line_source":"espn","twogun":{"line":"HOU −4.5, total 219.5","favourite":"HOU","spread":-4.5,"total":219.5,"implied":{"HOU":112,"GSW":107.5}}}
   ],
   "players": [
     {"dk_id":"45563831","name":"Alperen Sengun","team":"HOU","opponent":"GSW","game":"HOU@GSW","positions":["PF","C"],"roster_positions":["PF","C","F","UTIL"],"tip":"Wed, Dec 30, 9:00 PM CT","salary":9900,"minutes":38.9,"projection":48.42,"ceiling":59.8,"value":4.89,"proj_own":22.3,"injury_status":"Questionable","starter":true,"dd_pct":49.5,"td_pct":12.4,"no_history":null},
@@ -172,6 +172,9 @@
     "Landry Shamet (NYK $4.1K): Available — projected as playing",
     "Will Richard (GSW $3.7K): Available — projected as playing"
   ],
-  "conflicts": [],
+  "conflicts": [
+    {"player":null,"field":"TwoGun differs: HOU@GSW total","values":{"ESPN":221.5,"board_row.json":219.5}},
+    {"player":null,"field":"TwoGun differs: HOU@GSW GSW spread","values":{"ESPN":5.5,"board_row.json":4.5}}
+  ],
   "missing": []
 }

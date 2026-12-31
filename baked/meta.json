@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-31T02:40:50.354Z",
-  "sourceCommit": "8ee6eb9a940c1f757e442929ad5de960d8ff0116",
+  "publishedAt": "2026-12-31T11:16:16.786Z",
+  "sourceCommit": "6f1f941d4c8fda68729cfc6f0a4278935d4c865c",
   "latest": {
     "slate": "2026-12-30-main",
     "players": 176,
@@ -13,31 +13,31 @@
       "pulled_at": "2026-12-30T20:50:15-05:00",
       "pull_facts": {
         "last_check": {
-          "checked_at": "2026-12-31T02:20:54.669Z",
+          "checked_at": "2026-12-31T02:50:25.366Z",
           "result": "unchanged",
           "slate": "2026-12-30-late",
           "board_updated": "Wed, Dec 30, 7:48 PM CT"
         },
         "public_reads": {
           "espn_lines": {
-            "ok_ms": 1798683646000,
+            "ok_ms": 1798685417000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           },
           "espn_injuries": {
-            "ok_ms": 1798683646000,
+            "ok_ms": 1798685417000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           }
         },
         "slate": "2026-12-30-late",
-        "bbm_checked_at": "2026-12-31T02:39:11.000Z",
+        "bbm_checked_at": "2026-12-31T02:50:17.000Z",
         "nba_edition": {
-          "label": "9:15 PM",
-          "published_at": "2026-12-31T02:15:09.000Z",
-          "seen_at": "2026-12-31T02:20:46.000Z"
+          "label": "9:45 PM",
+          "published_at": "2026-12-31T02:45:04.000Z",
+          "seen_at": "2026-12-31T02:50:17.000Z"
         },
         "last_read": {
           "read_at": "2026-12-30T22:07:46.411Z",
@@ -54,14 +54,14 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 0,
-    "usage": 0,
-    "kept": 418,
+    "log": 176,
+    "usage": 209,
+    "kept": 33,
     "none": 0
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2026-12-31T02:20:54.669Z",
+      "checked_at": "2026-12-31T02:50:25.366Z",
       "result": "unchanged",
       "slate": "2026-12-30-late",
       "board_updated": "Wed, Dec 30, 7:48 PM CT"
@@ -93,8 +93,8 @@
     }
   },
   "season_tables": {
-    "league-dk-2027": "2026-12-31T01:03:02.390Z",
-    "league-2027": "2026-12-31T01:03:02.390Z",
+    "league-dk-2027": "2026-12-31T11:03:03.508Z",
+    "league-2027": "2026-12-31T11:03:03.508Z",
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
