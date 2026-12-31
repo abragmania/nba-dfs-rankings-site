@@ -1,12 +1,12 @@
 // Entries and spots checked against the slate and a passed-in now (entries late swap). Pure: no DOM, no fs, no clock.
 // An entry's uploaded lineup is what DraftKings holds, so it, not the spot's edited lineup, says which men are frozen and where.
-import { SLOTS, SALARY_CAP, checkLineup } from "../../slots.js?v=dda6e0ce46cf";
-import { slateRefMs, startedSplit, pinsOf } from "../../lateswap.js?v=dda6e0ce46cf";
-import { lineupOf, spotEntries, modeFromName } from "./maps.js?v=dda6e0ce46cf";
-import { departedFrom } from "./salary-table.js?v=dda6e0ce46cf";
-import { outFor } from "../../figures.js?v=dda6e0ce46cf";
-import { manFor } from "./board-excludes.js?v=dda6e0ce46cf";
-import { firstKey, lastKey } from "../lib/names.js?v=dda6e0ce46cf";
+import { SLOTS, SALARY_CAP, checkLineup } from "../../slots.js?v=42070e6728dc";
+import { slateRefMs, startedSplit, pinsOf } from "../../lateswap.js?v=42070e6728dc";
+import { lineupOf, spotEntries, modeFromName } from "./maps.js?v=42070e6728dc";
+import { departedFrom } from "./salary-table.js?v=42070e6728dc";
+import { outFor } from "../../figures.js?v=42070e6728dc";
+import { manFor } from "./board-excludes.js?v=42070e6728dc";
+import { firstKey, lastKey } from "../lib/names.js?v=42070e6728dc";
 
 /**
  * The slate read at nowMs; { ctx } or { error }. slate = { name: "2026-11-04-main", players, departed? }. players is the newest

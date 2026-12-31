@@ -1,6 +1,6 @@
 // The console's state for one slate: the teams from the inputs route, his saved work per team (ST) and the calculations on them,
 // through console-engine.js. No page here, so the tests can run it in node.
-import { keyOf, outsOf, emptyPins, scenario, scenarioKept, teamFor } from "./console-engine.js?v=dda6e0ce46cf";
+import { keyOf, outsOf, emptyPins, scenario, scenarioKept, teamFor } from "./console-engine.js?v=42070e6728dc";
 
 const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 /** His last name, a generational suffix aside. */

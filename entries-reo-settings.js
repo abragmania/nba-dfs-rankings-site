@@ -2,13 +2,13 @@
 // settings to ignore, each with its own switch. Temporary: it is page state for the slate, laid over a copy of his settings at each roll, and his
 // saved Build settings are never written. Pure: HTML and the decisions behind it; the presses are entries-reopt-acts.js. ui.reo is
 // { men: [{ id, name, team, as: "lock" | "exclude", on }], limits: [{ at: team or game, kind, min, max (as typed), on }], off: [mode|rule key] }.
-import { esc, isOutMan } from "./lsw-common.js?v=dda6e0ce46cf";
-import { logo, money } from "./board-util.js?v=dda6e0ce46cf";
-import { OUT_TAG, shortName } from "./card-row.js?v=dda6e0ce46cf";
-import { plural } from "./entries-plan.js?v=dda6e0ce46cf";
-import { limitProblem } from "./settings-panel.js?v=dda6e0ce46cf";
-import { poolMen } from "./entries-one.js?v=dda6e0ce46cf";
-import { isRolling, nameFor, ruleItems } from "./entries-reopt.js?v=dda6e0ce46cf";
+import { esc, isOutMan } from "./lsw-common.js?v=42070e6728dc";
+import { logo, money } from "./board-util.js?v=42070e6728dc";
+import { OUT_TAG, shortName } from "./card-row.js?v=42070e6728dc";
+import { plural } from "./entries-plan.js?v=42070e6728dc";
+import { limitProblem } from "./settings-panel.js?v=42070e6728dc";
+import { poolMen } from "./entries-one.js?v=42070e6728dc";
+import { isRolling, nameFor, ruleItems } from "./entries-reopt.js?v=42070e6728dc";
 
 const MODES = ["Cash", "GPP"];
 const MOST = 8;

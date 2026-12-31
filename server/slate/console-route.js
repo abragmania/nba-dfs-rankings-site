@@ -7,22 +7,22 @@
 // Writes go through openSlate (origin and content type, as the overrides route) and read the files only after the body has arrived,
 // so overlapping POSTs each apply onto the other's saved result. Like the overrides route they carry no lock check: late swap builds
 // read the overrides after the main lock.
-import path from "../../site/shim/path.js?v=dda6e0ce46cf";
-import { refuseCrossSiteRead } from "../lib/origin.js?v=dda6e0ce46cf";
-import { dataDir, error, info, warn } from "../../site/shim/log.js?v=dda6e0ce46cf";
-import { forgetUnder, openLook, sharedLook, withSharedLook } from "../lib/file-looks.js?v=dda6e0ce46cf";
-import { waitOutSync } from "./http-helpers.js?v=dda6e0ce46cf";
-import { badBase } from "./mode-file.js?v=dda6e0ce46cf";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=dda6e0ce46cf";
-import { resendHeld } from "./resend.js?v=dda6e0ce46cf";
-import { SLATE_NAME, readSlate } from "./store.js?v=dda6e0ce46cf";
-import { buildInputs } from "../../site/shim/app-only.js?v=dda6e0ce46cf";
-import { readScenarios, writeScenarios, checkTeamBody } from "./scenarios.js?v=dda6e0ce46cf";
-import { migrateTypedMinutes, typedKeptLine } from "./min-adjust.js?v=dda6e0ce46cf";
-import { planApply, applyRecord, reverseChanges, checkKeys, checkTeams, sourceRefusal } from "./console-apply.js?v=dda6e0ce46cf";
-import { readOverrides, writeOverrides, applyChanges, mergeOverrides } from "./overrides.js?v=dda6e0ce46cf";
-import { basePlayers } from "./base-players.js?v=dda6e0ce46cf";
-import { recordSig } from "../../console-model.js?v=dda6e0ce46cf";
+import path from "../../site/shim/path.js?v=42070e6728dc";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=42070e6728dc";
+import { dataDir, error, info, warn } from "../../site/shim/log.js?v=42070e6728dc";
+import { forgetUnder, openLook, sharedLook, withSharedLook } from "../lib/file-looks.js?v=42070e6728dc";
+import { waitOutSync } from "./http-helpers.js?v=42070e6728dc";
+import { badBase } from "./mode-file.js?v=42070e6728dc";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=42070e6728dc";
+import { resendHeld } from "./resend.js?v=42070e6728dc";
+import { SLATE_NAME, readSlate } from "./store.js?v=42070e6728dc";
+import { buildInputs } from "../../site/shim/app-only.js?v=42070e6728dc";
+import { readScenarios, writeScenarios, checkTeamBody } from "./scenarios.js?v=42070e6728dc";
+import { migrateTypedMinutes, typedKeptLine } from "./min-adjust.js?v=42070e6728dc";
+import { planApply, applyRecord, reverseChanges, checkKeys, checkTeams, sourceRefusal } from "./console-apply.js?v=42070e6728dc";
+import { readOverrides, writeOverrides, applyChanges, mergeOverrides } from "./overrides.js?v=42070e6728dc";
+import { basePlayers } from "./base-players.js?v=42070e6728dc";
+import { recordSig } from "../../console-model.js?v=42070e6728dc";
 
 export const USAGE_OFF = { state: "off", message: "The usage table is not connected on this server." };
 
