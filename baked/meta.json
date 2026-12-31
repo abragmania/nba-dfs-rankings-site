@@ -1,29 +1,70 @@
 {
-  "publishedAt": "2026-12-31T19:59:32.730Z",
-  "sourceCommit": "64444ce693ea4d4506d7778154ca23d953db7ed3",
+  "publishedAt": "2026-12-31T20:07:52.776Z",
+  "sourceCommit": "ec181cc7e3aebe140d8fd0c5e3290b3d07fceca7",
   "latest": {
     "slate": "2026-12-31-main",
     "players": 139,
     "pulled_at": "2026-12-31T14:50:15-05:00"
   },
+  "others": [
+    {
+      "slate": "2026-12-31-late",
+      "players": 105,
+      "pulled_at": "2026-12-31T15:06:37-05:00",
+      "pull_facts": {
+        "last_check": {
+          "checked_at": "2026-12-31T20:06:48.754Z",
+          "result": "pulled",
+          "slate": "2026-12-31-late",
+          "board_updated": "Thu, Dec 31, 2:03 PM CT"
+        },
+        "public_reads": {
+          "espn_lines": {
+            "ok_ms": 1798747597000,
+            "failed_ms": null,
+            "fails": 0,
+            "why": null
+          },
+          "espn_injuries": {
+            "ok_ms": 1798747597000,
+            "failed_ms": null,
+            "fails": 0,
+            "why": null
+          }
+        },
+        "slate": "2026-12-31-late",
+        "bbm_checked_at": null,
+        "nba_edition": {
+          "label": "3:00 PM",
+          "published_at": "2026-12-31T20:00:04.000Z",
+          "seen_at": "2026-12-31T20:06:37.000Z"
+        },
+        "last_read": {
+          "read_at": "2026-12-30T22:07:46.411Z",
+          "status": "pulled"
+        }
+      }
+    }
+  ],
   "slates": [
-    "2026-12-31-main"
+    "2026-12-31-main",
+    "2026-12-31-late"
   ],
   "skipped": [],
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 0,
-    "usage": 0,
-    "kept": 274,
-    "none": 4
+    "log": 193,
+    "usage": 104,
+    "kept": 184,
+    "none": 7
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2026-12-31T19:50:22.103Z",
+      "checked_at": "2026-12-31T20:06:48.754Z",
       "result": "pulled",
-      "slate": "2026-12-31-main",
-      "board_updated": "Thu, Dec 31, 1:48 PM CT"
+      "slate": "2026-12-31-late",
+      "board_updated": "Thu, Dec 31, 2:03 PM CT"
     },
     "public_reads": {
       "espn_lines": {
@@ -40,11 +81,11 @@
       }
     },
     "slate": "2026-12-31-main",
-    "bbm_checked_at": "2026-12-31T19:50:15.000Z",
+    "bbm_checked_at": "2026-12-31T20:06:37.000Z",
     "nba_edition": {
-      "label": "2:45 PM",
-      "published_at": "2026-12-31T19:45:04.000Z",
-      "seen_at": "2026-12-31T19:45:17.000Z"
+      "label": "3:00 PM",
+      "published_at": "2026-12-31T20:00:04.000Z",
+      "seen_at": "2026-12-31T20:06:37.000Z"
     },
     "last_read": {
       "read_at": "2026-12-30T22:07:46.411Z",

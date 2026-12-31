@@ -1,0 +1,1120 @@
+{
+ "slate": "2026-12-31-late",
+ "generated_at": "2026-12-31T20:06:40.300Z",
+ "status": "ok",
+ "slate_built_from": "slates/2026-12-31-late/raw/2026-12-31T150637-0500",
+ "sources": {
+  "monster": {
+   "url": "https://basketballmonster.com/nbalineups.aspx",
+   "status": "ok",
+   "fetched_at": "2026-12-31T20:06:40.181Z",
+   "saved_as": "news/lineups/pages/monster-2026-12-31T150640-0500.html.gz",
+   "saved_at": "2026-12-31T20:06:40.181Z",
+   "parsed_sha": "0f40542da849b2662e1f755b6815e69315b0172924d0707abb0157def57d7b6f",
+   "sha256": "8821b7e7d7ce8802544ce03bfa9e0a935b3e605823faf387b98567a2562b34bd"
+  },
+  "rotowire": {
+   "url": "https://www.rotowire.com/basketball/nba-lineups.php",
+   "status": "ok",
+   "fetched_at": "2026-12-31T20:06:37.814Z",
+   "saved_as": "news/lineups/pages/rotowire-2026-12-31T150637-0500.html.gz",
+   "saved_at": "2026-12-31T20:06:37.814Z",
+   "parsed_sha": "d5eb3d8486da8a2d4f5d535ea96b30a558cd343b3a4ff25fb1bf1d30c8ad11e0",
+   "sha256": "4e23a98a4661219b9430ca9e74974a0a3830410eb87e426b872596bc0166f0d6"
+  },
+  "rotogrinders": {
+   "url": "https://rotogrinders.com/lineups/nba?site=draftkings",
+   "status": "ok",
+   "fetched_at": "2026-12-31T20:06:37.983Z",
+   "saved_as": "news/lineups/pages/rotogrinders-2026-12-31T150637-0500.html.gz",
+   "saved_at": "2026-12-31T20:06:37.983Z",
+   "parsed_sha": "0be9d1f1bcd7ba0842bcbb6e2a8018c948237467ec772e5cd93dfaa4eb41a3b2",
+   "sha256": "d641582af04ac418af700741ae7dc5d50e5a30bcea1fc2b027a4786cfaa0577e"
+  }
+ },
+ "monster_news": {
+  "status": "missing",
+  "note": "no Monster player-news page is saved for this slate",
+  "cards": [],
+  "pages_read": [],
+  "unreadable_age": 0,
+  "unread_ids": [],
+  "no_id_page": null,
+  "no_id_newest": 0,
+  "unread_cards": 0
+ },
+ "teams": {
+  "LAL": {
+   "game": "LAL@NOP",
+   "monster": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Luka Doncic",
+      "pos": "PG",
+      "bmId": "5658",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569404",
+      "match": "exact"
+     },
+     {
+      "name": "Austin Reaves",
+      "pos": "SG",
+      "bmId": "6330",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569415",
+      "match": "exact"
+     },
+     {
+      "name": "Matisse Thybulle",
+      "pos": "SF",
+      "bmId": "5961",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569560",
+      "match": "exact"
+     },
+     {
+      "name": "Jake LaRavia",
+      "pos": "PF",
+      "bmId": "6525",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569521",
+      "match": "exact"
+     },
+     {
+      "name": "Walker Kessler",
+      "pos": "C",
+      "bmId": "6523",
+      "flag": "Q",
+      "word": "Questionable",
+      "status": "Questionable (undetermined)",
+      "verified": false,
+      "id": "45569430",
+      "match": "exact"
+     }
+    ],
+    "five_since": "2026-12-31T20:06:40.181Z"
+   },
+   "rotowire": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Luka Doncic",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569404",
+      "match": "exact"
+     },
+     {
+      "name": "Austin Reaves",
+      "pos": "SG",
+      "flag": null,
+      "status": null,
+      "id": "45569415",
+      "match": "exact"
+     },
+     {
+      "name": "Matisse Thybulle",
+      "pos": "SF",
+      "flag": null,
+      "status": null,
+      "id": "45569560",
+      "match": "exact"
+     },
+     {
+      "name": "Jake LaRavia",
+      "pos": "PF",
+      "flag": null,
+      "status": null,
+      "id": "45569521",
+      "match": "exact"
+     },
+     {
+      "name": "Walker Kessler",
+      "pos": "C",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569430",
+      "match": "exact"
+     }
+    ],
+    "label": "Expected Lineup",
+    "may_not_play": [
+     {
+      "name": "Walker Kessler",
+      "pos": "C",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569430",
+      "match": "exact"
+     }
+    ],
+    "five_since": "2026-12-31T20:06:37.814Z"
+   },
+   "rotogrinders": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Luka Doncic",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569404",
+      "match": "exact"
+     },
+     {
+      "name": "Austin Reaves",
+      "pos": "PG/SG",
+      "flag": null,
+      "status": null,
+      "id": "45569415",
+      "match": "exact"
+     },
+     {
+      "name": "Matisse Thybulle",
+      "pos": "SF",
+      "flag": null,
+      "status": null,
+      "id": "45569560",
+      "match": "exact"
+     },
+     {
+      "name": "Jake LaRavia",
+      "pos": "SF/PF",
+      "flag": null,
+      "status": null,
+      "id": "45569521",
+      "match": "exact"
+     },
+     {
+      "name": "Walker Kessler",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569430",
+      "match": "exact"
+     }
+    ],
+    "label": "lineup not released",
+    "five_since": "2026-12-31T20:06:37.983Z"
+   }
+  },
+  "NOP": {
+   "game": "LAL@NOP",
+   "monster": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Jeremiah Fears",
+      "pos": "PG",
+      "bmId": "7164",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569440",
+      "match": "exact"
+     },
+     {
+      "name": "Jalen Green",
+      "pos": "SG",
+      "bmId": "6280",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569474",
+      "match": "exact"
+     },
+     {
+      "name": "Michael Porter Jr.",
+      "pos": "SF",
+      "bmId": "5682",
+      "flag": "Q",
+      "word": "Questionable",
+      "status": "Questionable (undetermined)",
+      "verified": false,
+      "id": "45569432",
+      "match": "exact"
+     },
+     {
+      "name": "Saddiq Bey",
+      "pos": "PF",
+      "bmId": "6159",
+      "flag": "Q",
+      "word": "Questionable",
+      "status": "Questionable (undetermined)",
+      "verified": false,
+      "id": "45569484",
+      "match": "exact"
+     },
+     {
+      "name": "DeAndre Jordan",
+      "pos": "C",
+      "bmId": "2841",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569650",
+      "match": "exact"
+     }
+    ],
+    "five_since": "2026-12-31T20:06:40.181Z"
+   },
+   "rotowire": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Jeremiah Fears",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569440",
+      "match": "exact"
+     },
+     {
+      "name": "Jalen Green",
+      "pos": "SG",
+      "flag": null,
+      "status": null,
+      "id": "45569474",
+      "match": "exact"
+     },
+     {
+      "name": "Michael Porter",
+      "pos": "SF",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569432",
+      "match": "exact"
+     },
+     {
+      "name": "Saddiq Bey",
+      "pos": "PF",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569484",
+      "match": "exact"
+     },
+     {
+      "name": "DeAndre Jordan",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569650",
+      "match": "exact"
+     }
+    ],
+    "label": "Expected Lineup",
+    "may_not_play": [
+     {
+      "name": "Saddiq Bey",
+      "pos": "F",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569484",
+      "match": "exact"
+     },
+     {
+      "name": "Herbert Jones",
+      "pos": "F",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569565",
+      "match": "exact"
+     },
+     {
+      "name": "Michael Porter",
+      "pos": "F",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569432",
+      "match": "exact"
+     },
+     {
+      "name": "Zion Williamson",
+      "pos": "F",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     }
+    ],
+    "five_since": "2026-12-31T20:06:37.814Z"
+   },
+   "rotogrinders": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Jeremiah Fears",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569440",
+      "match": "exact"
+     },
+     {
+      "name": "Jalen Green",
+      "pos": "PG/SG",
+      "flag": null,
+      "status": null,
+      "id": "45569474",
+      "match": "exact"
+     },
+     {
+      "name": "Saddiq Bey",
+      "pos": "SG/SF",
+      "flag": null,
+      "status": null,
+      "id": "45569484",
+      "match": "exact"
+     },
+     {
+      "name": "Michael Porter Jr.",
+      "pos": "SF",
+      "flag": null,
+      "status": null,
+      "id": "45569432",
+      "match": "exact"
+     },
+     {
+      "name": "DeAndre Jordan",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569650",
+      "match": "exact"
+     }
+    ],
+    "label": "lineup not released",
+    "five_since": "2026-12-31T20:06:37.983Z"
+   }
+  },
+  "MIA": {
+   "game": "MIA@OKC",
+   "monster": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Davion Mitchell",
+      "pos": "PG",
+      "bmId": "6300",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569447",
+      "match": "exact"
+     },
+     {
+      "name": "Klay Thompson",
+      "pos": "SG",
+      "bmId": "3399",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569501",
+      "match": "exact"
+     },
+     {
+      "name": "Pelle Larsson",
+      "pos": "SF",
+      "bmId": "6979",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569535",
+      "match": "exact"
+     },
+     {
+      "name": "Giannis Antetokounmpo",
+      "pos": "PF",
+      "bmId": "3701",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569407",
+      "match": "exact"
+     },
+     {
+      "name": "Bam Adebayo",
+      "pos": "C",
+      "bmId": "5461",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569425",
+      "match": "exact"
+     }
+    ],
+    "five_since": "2026-12-31T20:06:40.181Z"
+   },
+   "rotowire": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Davion Mitchell",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569447",
+      "match": "exact"
+     },
+     {
+      "name": "Klay Thompson",
+      "pos": "SG",
+      "flag": null,
+      "status": null,
+      "id": "45569501",
+      "match": "exact"
+     },
+     {
+      "name": "Pelle Larsson",
+      "pos": "SF",
+      "flag": null,
+      "status": null,
+      "id": "45569535",
+      "match": "exact"
+     },
+     {
+      "name": "Giannis Antetokounmpo",
+      "pos": "PF",
+      "flag": null,
+      "status": null,
+      "id": "45569407",
+      "match": "exact"
+     },
+     {
+      "name": "Bam Adebayo",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569425",
+      "match": "exact"
+     }
+    ],
+    "label": "Expected Lineup",
+    "may_not_play": [
+     {
+      "name": "Tim Hardaway",
+      "pos": "F",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569586",
+      "match": "exact"
+     }
+    ],
+    "five_since": "2026-12-31T20:06:37.814Z"
+   },
+   "rotogrinders": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Davion Mitchell",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569447",
+      "match": "exact"
+     },
+     {
+      "name": "Klay Thompson",
+      "pos": "SG/SF",
+      "flag": null,
+      "status": null,
+      "id": "45569501",
+      "match": "exact"
+     },
+     {
+      "name": "Pelle Larsson",
+      "pos": "SF",
+      "flag": null,
+      "status": null,
+      "id": "45569535",
+      "match": "exact"
+     },
+     {
+      "name": "Giannis Antetokounmpo",
+      "pos": "PF",
+      "flag": null,
+      "status": null,
+      "id": "45569407",
+      "match": "exact"
+     },
+     {
+      "name": "Bam Adebayo",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569425",
+      "match": "exact"
+     }
+    ],
+    "label": "lineup not released",
+    "five_since": "2026-12-31T20:06:37.983Z"
+   }
+  },
+  "OKC": {
+   "game": "MIA@OKC",
+   "monster": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Shai Gilgeous-Alexander",
+      "pos": "PG",
+      "bmId": "5693",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569410",
+      "match": "exact"
+     },
+     {
+      "name": "Jared McCain",
+      "pos": "SG",
+      "bmId": "6949",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569450",
+      "match": "exact"
+     },
+     {
+      "name": "Alex Caruso",
+      "pos": "SF",
+      "bmId": "5274",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569493",
+      "match": "exact"
+     },
+     {
+      "name": "Kenrich Williams",
+      "pos": "PF",
+      "bmId": "5856",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569506",
+      "match": "exact"
+     },
+     {
+      "name": "Isaiah Hartenstein",
+      "pos": "C",
+      "bmId": "5489",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569438",
+      "match": "exact"
+     }
+    ],
+    "five_since": "2026-12-31T20:06:40.181Z"
+   },
+   "rotowire": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Shai Gilgeous-Alexander",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569410",
+      "match": "exact"
+     },
+     {
+      "name": "Jared McCain",
+      "pos": "SG",
+      "flag": null,
+      "status": null,
+      "id": "45569450",
+      "match": "exact"
+     },
+     {
+      "name": "Kenrich Williams",
+      "pos": "SF",
+      "flag": null,
+      "status": null,
+      "id": "45569506",
+      "match": "exact"
+     },
+     {
+      "name": "Alex Caruso",
+      "pos": "PF",
+      "flag": null,
+      "status": null,
+      "id": "45569493",
+      "match": "exact"
+     },
+     {
+      "name": "Isaiah Hartenstein",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569438",
+      "match": "exact"
+     }
+    ],
+    "label": "Expected Lineup",
+    "may_not_play": [
+     {
+      "name": "Ajay Mitchell",
+      "pos": "G",
+      "flag": "OFS",
+      "status": "Out",
+      "id": null,
+      "match": null
+     },
+     {
+      "name": "Chet Holmgren",
+      "pos": "C",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     },
+     {
+      "name": "Thomas Sorber",
+      "pos": "C",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     },
+     {
+      "name": "Cason Wallace",
+      "pos": "G",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     },
+     {
+      "name": "Jalen Williams",
+      "pos": "F",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     }
+    ],
+    "five_since": "2026-12-31T20:06:37.814Z"
+   },
+   "rotogrinders": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Shai Gilgeous-Alexander",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569410",
+      "match": "exact"
+     },
+     {
+      "name": "Jared McCain",
+      "pos": "PG/SG",
+      "flag": null,
+      "status": null,
+      "id": "45569450",
+      "match": "exact"
+     },
+     {
+      "name": "Alex Caruso",
+      "pos": "SF/PF",
+      "flag": null,
+      "status": null,
+      "id": "45569493",
+      "match": "exact"
+     },
+     {
+      "name": "Kenrich Williams",
+      "pos": "SF/PF",
+      "flag": null,
+      "status": null,
+      "id": "45569506",
+      "match": "exact"
+     },
+     {
+      "name": "Isaiah Hartenstein",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569438",
+      "match": "exact"
+     }
+    ],
+    "label": "lineup not released",
+    "five_since": "2026-12-31T20:06:37.983Z"
+   }
+  },
+  "NYK": {
+   "game": "NYK@PHX",
+   "monster": {
+    "state": "missing",
+    "note": "Basketball Monster lists 4 men for NYK, not five"
+   },
+   "rotowire": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Jalen Brunson",
+      "pos": "PG",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569422",
+      "match": "exact"
+     },
+     {
+      "name": "Jordan Clarkson",
+      "pos": "SG",
+      "flag": null,
+      "status": null,
+      "id": "45569680",
+      "match": "exact"
+     },
+     {
+      "name": "Mikal Bridges",
+      "pos": "SF",
+      "flag": null,
+      "status": null,
+      "id": "45569478",
+      "match": "exact"
+     },
+     {
+      "name": "Josh Hart",
+      "pos": "PF",
+      "flag": null,
+      "status": null,
+      "id": "45569459",
+      "match": "exact"
+     },
+     {
+      "name": "Karl-Anthony Towns",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569413",
+      "match": "exact"
+     }
+    ],
+    "label": "Expected Lineup",
+    "may_not_play": [
+     {
+      "name": "Jalen Brunson",
+      "pos": "G",
+      "flag": "Ques",
+      "status": "Questionable",
+      "id": "45569422",
+      "match": "exact"
+     },
+     {
+      "name": "OG Anunoby",
+      "pos": "F",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     },
+     {
+      "name": "Mohamed Diawara",
+      "pos": "F",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     },
+     {
+      "name": "Miles McBride",
+      "pos": "G",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     },
+     {
+      "name": "Landry Shamet",
+      "pos": "G",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     }
+    ],
+    "five_since": "2026-12-31T20:06:37.814Z"
+   },
+   "rotogrinders": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Jalen Brunson",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569422",
+      "match": "exact"
+     },
+     {
+      "name": "Jordan Clarkson",
+      "pos": "SG/SF",
+      "flag": null,
+      "status": null,
+      "id": "45569680",
+      "match": "exact"
+     },
+     {
+      "name": "Mikal Bridges",
+      "pos": "SF",
+      "flag": null,
+      "status": null,
+      "id": "45569478",
+      "match": "exact"
+     },
+     {
+      "name": "Josh Hart",
+      "pos": "SG/SF",
+      "flag": null,
+      "status": null,
+      "id": "45569459",
+      "match": "exact"
+     },
+     {
+      "name": "Karl-Anthony Towns",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569413",
+      "match": "exact"
+     }
+    ],
+    "label": "lineup not released",
+    "five_since": "2026-12-31T20:06:37.983Z"
+   }
+  },
+  "PHX": {
+   "game": "NYK@PHX",
+   "monster": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Dejounte Murray",
+      "pos": "PG",
+      "bmId": "5301",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569481",
+      "match": "exact"
+     },
+     {
+      "name": "Devin Booker",
+      "pos": "SG",
+      "bmId": "5002",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569419",
+      "match": "exact"
+     },
+     {
+      "name": "Miles Bridges",
+      "pos": "SF",
+      "bmId": "5673",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569435",
+      "match": "exact"
+     },
+     {
+      "name": "Ryan Dunn",
+      "pos": "PF",
+      "bmId": "6961",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569556",
+      "match": "exact"
+     },
+     {
+      "name": "Khaman Maluach",
+      "pos": "C",
+      "bmId": "7169",
+      "flag": null,
+      "word": null,
+      "status": null,
+      "verified": false,
+      "id": "45569519",
+      "match": "exact"
+     }
+    ],
+    "five_since": "2026-12-31T20:06:40.181Z"
+   },
+   "rotowire": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Dejounte Murray",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569481",
+      "match": "exact"
+     },
+     {
+      "name": "Devin Booker",
+      "pos": "SG",
+      "flag": null,
+      "status": null,
+      "id": "45569419",
+      "match": "exact"
+     },
+     {
+      "name": "Ryan Dunn",
+      "pos": "SF",
+      "flag": null,
+      "status": null,
+      "id": "45569556",
+      "match": "exact"
+     },
+     {
+      "name": "Miles Bridges",
+      "pos": "PF",
+      "flag": null,
+      "status": null,
+      "id": "45569435",
+      "match": "exact"
+     },
+     {
+      "name": "Khaman Maluach",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569519",
+      "match": "exact"
+     }
+    ],
+    "label": "Expected Lineup",
+    "may_not_play": [
+     {
+      "name": "Dillon Brooks",
+      "pos": "F",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     },
+     {
+      "name": "Koa Peat",
+      "pos": "F",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     },
+     {
+      "name": "Mark Williams",
+      "pos": "C",
+      "flag": "Out",
+      "status": "Out",
+      "id": null,
+      "match": null
+     }
+    ],
+    "five_since": "2026-12-31T20:06:37.814Z"
+   },
+   "rotogrinders": {
+    "state": "ok",
+    "confirmed": false,
+    "men": [
+     {
+      "name": "Dejounte Murray",
+      "pos": "PG",
+      "flag": null,
+      "status": null,
+      "id": "45569481",
+      "match": "exact"
+     },
+     {
+      "name": "Devin Booker",
+      "pos": "SG",
+      "flag": null,
+      "status": null,
+      "id": "45569419",
+      "match": "exact"
+     },
+     {
+      "name": "Ryan Dunn",
+      "pos": "SF/PF",
+      "flag": null,
+      "status": null,
+      "id": "45569556",
+      "match": "exact"
+     },
+     {
+      "name": "Miles Bridges",
+      "pos": "PF",
+      "flag": null,
+      "status": null,
+      "id": "45569435",
+      "match": "exact"
+     },
+     {
+      "name": "Khaman Maluach",
+      "pos": "C",
+      "flag": null,
+      "status": null,
+      "id": "45569519",
+      "match": "exact"
+     }
+    ],
+    "label": "lineup not released",
+    "five_since": "2026-12-31T20:06:37.983Z"
+   }
+  }
+ }
+}
