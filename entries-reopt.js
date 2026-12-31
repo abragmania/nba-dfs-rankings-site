@@ -11,15 +11,15 @@
 //   reo        the settings for this re-optimize (entries-reo-settings.js); reoSigned: their sign at the last roll of all
 //   done       after Confirm: { was: name -> the lineup it had, men: the payload's as he confirmed, taken: name -> the men he took out of it, names,
 //              foot: [what is only good to know] }
-import { esc } from "./lsw-common.js?v=c018a16c6527";
-import { ICON, logo } from "./board-util.js?v=c018a16c6527";
-import { shortName } from "./card-row.js?v=c018a16c6527";
-import { cardHtml, kindOf } from "./entries-cards.js?v=c018a16c6527";
-import { noteHtml, notesAt } from "./entries-notes.js?v=c018a16c6527";
-import { cashInGpp, heldWhy, playsOf, plural } from "./entries-plan.js?v=c018a16c6527";
-import { ruleSentence } from "./logic-screen.js?v=c018a16c6527";
-import { ruleWords } from "./own-rules.js?v=c018a16c6527";
-import { emptyReo, reoSign, settingsButton } from "./entries-reo-settings.js?v=c018a16c6527";
+import { esc } from "./lsw-common.js?v=8192947a615c";
+import { ICON, logo } from "./board-util.js?v=8192947a615c";
+import { shortName } from "./card-row.js?v=8192947a615c";
+import { cardHtml, kindOf } from "./entries-cards.js?v=8192947a615c";
+import { noteHtml, notesAt } from "./entries-notes.js?v=8192947a615c";
+import { cashInGpp, heldWhy, playsOf, plural } from "./entries-plan.js?v=8192947a615c";
+import { ruleSentence } from "./logic-screen.js?v=8192947a615c";
+import { ruleWords } from "./own-rules.js?v=8192947a615c";
+import { emptyReo, reoSign, settingsButton } from "./entries-reo-settings.js?v=8192947a615c";
 
 export const FIVE = 5; // the lineups one press of See 5 asks for
 const CHIPS = 9; // the men taken out that their line names before "and 2 more"

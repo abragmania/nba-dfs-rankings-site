@@ -1,8 +1,8 @@
 // The pull dropdown's sources: one line per source Adam would name, current or behind, with its own Refresh button. The same rows tell the app which source to read by itself (server/pullnow/source-refresh.js),
 // so what the panel calls behind and what the app reads are one answer. Pure, DOM-free; drawn by pull-now.js, on the public site without the buttons (its only read is its own Pull now).
-import { esc } from "./board-util.js?v=c018a16c6527";
-import { busyOf } from "./pull-now.js?v=c018a16c6527";
-import { FRESH_WINDOW_MS, FRESH_AMBER_MS, goodPull, headerTime, needsSignIn, twogunMiss } from "./pull-now-fresh.js?v=c018a16c6527";
+import { esc } from "./board-util.js?v=8192947a615c";
+import { busyOf } from "./pull-now.js?v=8192947a615c";
+import { FRESH_WINDOW_MS, FRESH_AMBER_MS, goodPull, headerTime, needsSignIn, twogunMiss } from "./pull-now-fresh.js?v=8192947a615c";
 
 /** id: what POST /api/pull-now/source takes. feeds: the source's own ids in the status's `feeds` (feedsOf). stamp: the status row that carries the time of its last check. */
 export const SOURCES = Object.freeze([

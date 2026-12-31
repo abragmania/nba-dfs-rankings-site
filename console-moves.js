@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=c018a16c6527";
+import { keyOf, adjText } from "./console-engine.js?v=8192947a615c";
 import {
   calc,
   canonRecord,
@@ -13,18 +13,18 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=c018a16c6527";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=c018a16c6527";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=c018a16c6527";
-import { FN, fmtv } from "./console-cmd.js?v=c018a16c6527";
-import { COLS } from "./console-render.js?v=c018a16c6527";
-import { PIN_MAX } from "./override-limits.js?v=c018a16c6527";
-import { EMPTY_RECORD } from "./figures.js?v=c018a16c6527";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=c018a16c6527";
-import { addMove, dropMove } from "./depth-cols.js?v=c018a16c6527";
-import { layCharts } from "./depth-lay.js?v=c018a16c6527";
-import { sendAsk, sendTeams } from "./console-auto.js?v=c018a16c6527";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=c018a16c6527";
+} from "./console-model.js?v=8192947a615c";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=8192947a615c";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=8192947a615c";
+import { FN, fmtv } from "./console-cmd.js?v=8192947a615c";
+import { COLS } from "./console-render.js?v=8192947a615c";
+import { PIN_MAX } from "./override-limits.js?v=8192947a615c";
+import { EMPTY_RECORD } from "./figures.js?v=8192947a615c";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=8192947a615c";
+import { addMove, dropMove } from "./depth-cols.js?v=8192947a615c";
+import { layCharts } from "./depth-lay.js?v=8192947a615c";
+import { sendAsk, sendTeams } from "./console-auto.js?v=8192947a615c";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=8192947a615c";
 export {
   setNews,
   undoNews,
@@ -48,7 +48,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=c018a16c6527";
+} from "./console-edits.js?v=8192947a615c";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());
