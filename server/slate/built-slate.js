@@ -1,16 +1,16 @@
 // The slate as the board shows it, built from the saved files. Moved out of server/server.js unchanged (12-30), so the board check's own thread (board-check-worker.js) can build it without
 // loading the server: loaded in a worker, server.js would take itself for the app and start a second one.
-import { readSlate } from "./store.js?v=6169bfb8fdba";
-import { fail } from "./http-helpers.js?v=6169bfb8fdba";
-import { effectivePlayers, withOurs, marksFoot } from "./effective-players.js?v=6169bfb8fdba";
-import { withUsualMinutes } from "../../site/shim/app-only.js?v=6169bfb8fdba";
-import { withOurMinutes } from "./our-minutes.js?v=6169bfb8fdba";
-import { withPullMoves } from "../../site/shim/pull-moves.js?v=6169bfb8fdba";
-import { withRest } from "../../site/shim/back-to-back.js?v=6169bfb8fdba";
-import { withQFacts } from "../../site/shim/q-facts.js?v=6169bfb8fdba";
-import { withAbsence } from "../../site/shim/absence.js?v=6169bfb8fdba";
-import { withBoxFreshness } from "../../site/shim/site-data.js?v=6169bfb8fdba";
-import { withOurOwnership } from "../ownership/board-own.js?v=6169bfb8fdba";
+import { readSlate } from "./store.js?v=42e9ee19e109";
+import { fail } from "./http-helpers.js?v=42e9ee19e109";
+import { effectivePlayers, withOurs, marksFoot } from "./effective-players.js?v=42e9ee19e109";
+import { withUsualMinutes } from "../../site/shim/app-only.js?v=42e9ee19e109";
+import { withOurMinutes } from "./our-minutes.js?v=42e9ee19e109";
+import { withPullMoves } from "../../site/shim/pull-moves.js?v=42e9ee19e109";
+import { withRest } from "../../site/shim/back-to-back.js?v=42e9ee19e109";
+import { withQFacts } from "../../site/shim/q-facts.js?v=42e9ee19e109";
+import { withAbsence } from "../../site/shim/absence.js?v=42e9ee19e109";
+import { withBoxFreshness } from "../../site/shim/site-data.js?v=42e9ee19e109";
+import { withOurOwnership } from "../ownership/board-own.js?v=42e9ee19e109";
 
 /** The slate as the board shows it (before the season figures): our projections or TwoGun's, Adam's overrides on top, usual minutes, pull moves, rest, status and box freshness. Returns null after sending a 404 or 500. */
 export function builtSlate(res, slate, opts) {

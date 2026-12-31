@@ -2,21 +2,21 @@
 // asks the server (lateswap?page=entries, server/slate/entries-route.js), draws the header strip and the view under it, and opens and closes
 // the page. The two panels are entries-places.js, the presses entries-acts.js, the messages entries-notes.js, the sums entries-plan.js,
 // the new lineups entries-reopt.js and their presses entries-reopt-acts.js.
-import { esc, replyVerdict } from "./lsw-common.js?v=6169bfb8fdba";
-import { keepFocus } from "./board-util.js?v=6169bfb8fdba";
-import { loadSavedNames, namesOf, savedLetterOf } from "./saved-panel.js?v=6169bfb8fdba";
-import { brightOf, cash, countdown, countsOf, downloadLabel, fileSign, firstView, plural } from "./entries-plan.js?v=6169bfb8fdba";
-import { contestsPanel, lineupsPanel, sideHtml } from "./entries-places.js?v=6169bfb8fdba";
-import { listView, menHtml, outLineHtml, switchHtml } from "./entries-list.js?v=6169bfb8fdba";
-import { changedView, isRolling, rollsBright, rollsView, runWords, takeOutMenHtml } from "./entries-reopt.js?v=6169bfb8fdba";
-import { landed, readReoPool, reoTyped } from "./entries-reopt-acts.js?v=6169bfb8fdba";
-import { reoMenHtml } from "./entries-reo-settings.js?v=6169bfb8fdba";
-import { oneBright, oneView, poolRowsHtml } from "./entries-one.js?v=6169bfb8fdba";
-import { freshPool } from "./entries-one-acts.js?v=6169bfb8fdba";
-import { loadRaw, logicKey, refillState } from "./settings-panel.js?v=6169bfb8fdba";
-import { noteHtml, notesAt } from "./entries-notes.js?v=6169bfb8fdba";
-import { onAct, openText } from "./entries-acts.js?v=6169bfb8fdba";
-import { patch } from "./entries-patch.js?v=6169bfb8fdba";
+import { esc, replyVerdict } from "./lsw-common.js?v=42e9ee19e109";
+import { keepFocus } from "./board-util.js?v=42e9ee19e109";
+import { loadSavedNames, namesOf, savedLetterOf } from "./saved-panel.js?v=42e9ee19e109";
+import { brightOf, cash, countdown, countsOf, downloadLabel, fileSign, firstView, plural } from "./entries-plan.js?v=42e9ee19e109";
+import { contestsPanel, lineupsPanel, sideHtml } from "./entries-places.js?v=42e9ee19e109";
+import { listView, menHtml, outLineHtml, switchHtml } from "./entries-list.js?v=42e9ee19e109";
+import { changedView, isRolling, rollsBright, rollsView, runWords, takeOutMenHtml } from "./entries-reopt.js?v=42e9ee19e109";
+import { landed, readReoPool, reoTyped } from "./entries-reopt-acts.js?v=42e9ee19e109";
+import { reoMenHtml } from "./entries-reo-settings.js?v=42e9ee19e109";
+import { oneBright, oneView, poolRowsHtml } from "./entries-one.js?v=42e9ee19e109";
+import { freshPool } from "./entries-one-acts.js?v=42e9ee19e109";
+import { loadRaw, logicKey, refillState } from "./settings-panel.js?v=42e9ee19e109";
+import { noteHtml, notesAt } from "./entries-notes.js?v=42e9ee19e109";
+import { onAct, openText } from "./entries-acts.js?v=42e9ee19e109";
+import { patch } from "./entries-patch.js?v=42e9ee19e109";
 
 const POLL_MS = 20000;
 const RUN_MS = 500; // how often a roll under way is asked how far it is

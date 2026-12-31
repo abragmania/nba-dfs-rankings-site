@@ -4,24 +4,24 @@
 // server copy: sendHeld is planApply + writeApply for each held team, the same two calls the page's send makes (console-route.js), used by applyNews (inside every pressed pull and the 5-minute
 // check) and by resendHeld (the by-hand cycle, tools/update_cycle.mjs; the cloud runner never resends). Nothing here re-implements the console's sums. Every write here carries his_at (the stamp only his clicks move) unchanged, in scenarios.js writeScenarios and overrides.js writeOverrides.
 // Every pass writes data/slates/<slate>/resend.json (what it did, or what blocked it and why) so the board foot can name held numbers that were not refreshed (G62/G64).
-import fs from "../../site/shim/fs.js?v=6169bfb8fdba";
-import path from "../../site/shim/path.js?v=6169bfb8fdba";
-import { dataDir, warn } from "../../site/shim/log.js?v=6169bfb8fdba";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=6169bfb8fdba"; // a file that cannot be read is warned; a fault in our code is thrown
-import { writeFileAtomic } from "../../site/shim/atomic.js?v=6169bfb8fdba";
-import { buildInputs } from "../../site/shim/app-only.js?v=6169bfb8fdba";
-import { openTeams } from "./slate-times.js?v=6169bfb8fdba";
-import { readSlate } from "./store.js?v=6169bfb8fdba";
-import { readScenarios, writeScenarios, heldTeams } from "./scenarios.js?v=6169bfb8fdba";
-import { migrateTypedMinutes } from "./min-adjust.js?v=6169bfb8fdba";
-import { readOverrides } from "./overrides.js?v=6169bfb8fdba";
-import { planApply, applyRecord, checkKeys, sourceRefusal } from "./console-apply.js?v=6169bfb8fdba";
-import { writeApply } from "./console-route.js?v=6169bfb8fdba";
-import { buildModel, recordOf, canonRecord } from "../../console-model.js?v=6169bfb8fdba";
-import { keyOf } from "../../console-engine.js?v=6169bfb8fdba";
-import { EMPTY_RECORD } from "../../figures.js?v=6169bfb8fdba";
-import { withOurProjection } from "../../site/shim/app-only.js?v=6169bfb8fdba";
-import { basePlayers } from "./base-players.js?v=6169bfb8fdba";
+import fs from "../../site/shim/fs.js?v=42e9ee19e109";
+import path from "../../site/shim/path.js?v=42e9ee19e109";
+import { dataDir, warn } from "../../site/shim/log.js?v=42e9ee19e109";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=42e9ee19e109"; // a file that cannot be read is warned; a fault in our code is thrown
+import { writeFileAtomic } from "../../site/shim/atomic.js?v=42e9ee19e109";
+import { buildInputs } from "../../site/shim/app-only.js?v=42e9ee19e109";
+import { openTeams } from "./slate-times.js?v=42e9ee19e109";
+import { readSlate } from "./store.js?v=42e9ee19e109";
+import { readScenarios, writeScenarios, heldTeams } from "./scenarios.js?v=42e9ee19e109";
+import { migrateTypedMinutes } from "./min-adjust.js?v=42e9ee19e109";
+import { readOverrides } from "./overrides.js?v=42e9ee19e109";
+import { planApply, applyRecord, checkKeys, sourceRefusal } from "./console-apply.js?v=42e9ee19e109";
+import { writeApply } from "./console-route.js?v=42e9ee19e109";
+import { buildModel, recordOf, canonRecord } from "../../console-model.js?v=42e9ee19e109";
+import { keyOf } from "../../console-engine.js?v=42e9ee19e109";
+import { EMPTY_RECORD } from "../../figures.js?v=42e9ee19e109";
+import { withOurProjection } from "../../site/shim/app-only.js?v=42e9ee19e109";
+import { basePlayers } from "./base-players.js?v=42e9ee19e109";
 
 /** After the slate's lock, the teams whose game has not tipped (inputs.open, slate-times.js openTeams): the only ones news, resend and reversal may still move (Adam 11-18). null before lock (every team). Pure. */
 export const openAfterLock = (inputs) =>
@@ -109,7 +109,9 @@ export const LOCKED_WHY = "the slate is locked";
 /**
  * The shared core: every held team's saved work rebased on this Tonight, then planApply + writeApply from it. `model`: buildModel(inputs, file.teams, file.applied?.keys), already changed by the caller's
  * news moves; `extra`: teams the caller moved this pass. `players`: the slate's players as the board has them (our engine's figures on), the base planApply compares with and restores to.
- * After lock only teams whose game has not tipped are sent (openAfterLock); the held teams left as they stood are `tipped`.
+ * After lock only teams whose game has not tipped are sent (openAfterLock); the held teams left as they stood are `tipped`. `his`: the time of his own click on the team in `only`, given by his save alone
+ * (console-route.js handleSave): that team is sent though it has tipped, because he may work a started team (Adam 12-17), and the write carries that time. A pull, the news and an automatic save never
+ * give it. A started team whose record would have to be rebased first is left as `tipped`, and the page sends it.
  * Returns { teams, tipped, sent, wrote, missing, stored: [{ team, why }] (held teams on the Console's numbers, not the engine's, with kind "choice" or "conflict"), failed }. Nothing is written when `failed` (a scenario key that no longer fits); a failed send puts the team records back and throws.
  */
 export function sendHeld({
@@ -125,6 +127,7 @@ export function sendHeld({
   atIso,
   clock = () => Date.now(),
   only = null,
+  his = null,
 }) {
   // only: these teams alone (a send right after his save, resendHeld)
   const unknown = sourceRefusal(inputs);
@@ -140,7 +143,9 @@ export function sendHeld({
   const open = openAfterLock(inputs),
     openNow = openAt(slate, clock()),
     every = [...held].filter((t) => model.ST[t] && (!only || only.includes(t))).sort();
-  const isOpen = (t) => (!open || open.has(t)) && (!openNow || openNow.has(t));
+  const recordNow = (t) => ({ ...EMPTY_RECORD(), ...recordOf(model.ST[t]) });
+  const pressed = (t) => Boolean(his && only?.includes(t)) && canonRecord(recordNow(t)) === canonRecord(file.teams[t]);
+  const isOpen = (t) => ((!open || open.has(t)) && (!openNow || openNow.has(t))) || pressed(t);
   const all = every.filter(isOpen),
     tipped = every.filter((t) => !isOpen(t));
   // A usage table that is not ready blocks the RESEND of held teams (their scenario maths needs it; the earlier numbers stay): only teams the news moved this pass (`extra`) are still sent, so a news Out lands.
@@ -149,7 +154,7 @@ export function sendHeld({
   let next = file,
     wrote = false;
   for (const t of teams) {
-    const rec = { ...EMPTY_RECORD(), ...recordOf(model.ST[t]) };
+    const rec = recordNow(t);
     if (canonRecord(rec) === canonRecord(next.teams[t])) continue;
     next = { ...next, teams: { ...next.teams, [t]: rec } };
     wrote = true;
@@ -177,10 +182,14 @@ export function sendHeld({
         .map((x) => ({ team: x.team, why: x.stored_why, kind: x.stored_kind, ...(x.blank ? { blank: true } : {}) })); // held teams left on the Console's numbers, not the engine's: why, and whether his choice or a conflict (R4, G62)
       if (sent || sendPlan.flag_moves || sendPlan.dropped) {
         // dropped: Apply records on men whose typed number is gone (console-apply.js dropGone); flag_moves: numbers left as they are whose his-or-news mark changes (console-apply.js setAuto)
-        writeSend(slate, next, overrides, applyRecord(sendPlan, overrides, next.applied, atIso), players);
+        writeSend(slate, next, overrides, applyRecord(sendPlan, overrides, next.applied, atIso), players, his);
         if (sent) wrote = true; // a marks-only send moved no number
       } else if (sendPlan.holds) {
-        writeScenarios(slate, { ...next, applied: applyRecord(sendPlan, overrides, next.applied, atIso).applied });
+        writeScenarios(
+          slate,
+          { ...next, applied: applyRecord(sendPlan, overrides, next.applied, atIso).applied },
+          { his },
+        );
         wrote = true;
       }
     }
@@ -244,8 +253,10 @@ export function resendHeld(
     writeSend = writeApply,
     only = null,
     prepared = null,
+    his = null,
   } = {},
 ) {
+  // his (with only): the time of his own click on that team, whose game has started (sendHeld); it goes after the slate's last tip too, still only on the newest slate
   // prepared: { inputs, base } built by the caller beforehand (console-route.js sendSaved yields between them)
   // only (R19, 12-02: his typed minutes always win): the team he just saved, sent at once by the server so a reload never outruns the page's own send; it writes no pass record (resend.json is the pull's)
   const slateData = readSlate(slate);
@@ -264,7 +275,7 @@ export function resendHeld(
     };
   }
   const inputs = prepared?.inputs ?? buildInputs(slate, slateData, { usage, nowMs });
-  if (!mayResend(inputs)) {
+  if (!mayResend(inputs) && !(only && his && inputs.newest === true)) {
     const why = inputs.locked === true ? LOCKED_WHY : "this is not the newest slate";
     if (!only) recordBlocked(slate, why, { nowMs, usage, pull: inputs.basis?.pull ?? null });
     return {
@@ -290,6 +301,7 @@ export function resendHeld(
     clock: clockFrom(nowMs),
     extra: only ?? [],
     only,
+    his: only ? his : null,
   });
   // `only` (code review 12-02): what this send could not refresh (r.missing) or left on the Console's numbers (r.stored) is not recorded here: the page's own send that follows says it, and an
   // earlier pass's blocked record left standing clears at the next pass, which writes its own

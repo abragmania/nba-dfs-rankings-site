@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=6169bfb8fdba";
+import { keyOf, adjText } from "./console-engine.js?v=42e9ee19e109";
 import {
   calc,
   canonRecord,
@@ -13,18 +13,19 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=6169bfb8fdba";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=6169bfb8fdba";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=6169bfb8fdba";
-import { FN, fmtv } from "./console-cmd.js?v=6169bfb8fdba";
-import { COLS } from "./console-render.js?v=6169bfb8fdba";
-import { PIN_MAX } from "./override-limits.js?v=6169bfb8fdba";
-import { EMPTY_RECORD } from "./figures.js?v=6169bfb8fdba";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=6169bfb8fdba";
-import { addMove, dropMove } from "./depth-cols.js?v=6169bfb8fdba";
-import { layCharts } from "./depth-lay.js?v=6169bfb8fdba";
-import { sendAsk, sendTeams } from "./console-auto.js?v=6169bfb8fdba";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=6169bfb8fdba";
+} from "./console-model.js?v=42e9ee19e109";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=42e9ee19e109";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=42e9ee19e109";
+import { FN, fmtv } from "./console-cmd.js?v=42e9ee19e109";
+import { COLS } from "./console-render.js?v=42e9ee19e109";
+import { PIN_MAX } from "./override-limits.js?v=42e9ee19e109";
+import { EMPTY_RECORD } from "./figures.js?v=42e9ee19e109";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=42e9ee19e109";
+import { addMove, dropMove } from "./depth-cols.js?v=42e9ee19e109";
+import { layCharts } from "./depth-lay.js?v=42e9ee19e109";
+import { sendAsk, sendTeams } from "./console-auto.js?v=42e9ee19e109";
+import { teamStarted } from "./console-tipped.js?v=42e9ee19e109";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=42e9ee19e109";
 export {
   setNews,
   undoNews,
@@ -48,7 +49,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=6169bfb8fdba";
+} from "./console-edits.js?v=42e9ee19e109";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());
@@ -68,11 +69,32 @@ const teamState = (S) =>
     rolesText(S.role_marks, S.role_picks),
     S.stamps ?? null,
   ]); // a depth-chart move, a role mark or its pick of whom he replaces is a change to send like any other
-/** The teams a step changed join c.touched: only those (and teams the board already holds an Apply for) are sent (console-auto.js). */
-function touch(c, before, { track = false } = {}) {
+/**
+ * The teams his own hand changed on the slate on show: { save: teams whose change has not landed yet, send: team -> how many changes of his since a send last carried it }. A team that only moved with a
+ * read of the inputs (news after its tip, say) is in neither: it is saved as `auto`, and once its game has started it is neither saved with his (saveDirty) nor sent (console-auto.js sendTeams), so its
+ * numbers stand as at the tip.
+ */
+export function handsOn(c) {
+  if (c.hands?.slate !== c.slate) c.hands = { slate: c.slate, save: new Set(), send: new Map() };
+  return c.hands;
+}
+/** His hand on team `t`; the lineup news's own call (c.autoMove) is not his. */
+export function handOn(c, t) {
+  if (c.autoMove === true) return;
+  const { save, send } = handsOn(c);
+  save.add(t);
+  send.set(t, (send.get(t) ?? 0) + 1);
+}
+/** Each team's record as a save writes it: more than teamState, which the send compares (his shares, combination tables and saved scenarios are in it too). */
+const records = (c) =>
+  Object.fromEntries(Object.entries(c.model.ST).map(([code, S]) => [code, JSON.stringify(recordOf(S))]));
+
+/** The teams a step changed join c.touched: only those (and teams the board already holds an Apply for) are sent (console-auto.js). recs: records(c) before the step. */
+function touch(c, before, recs, { track = false } = {}) {
   c.touched ??= new Set();
   c.pending ??= new Set();
   for (const [code, S] of Object.entries(c.model.ST)) {
+    if (before[code] !== teamState(S) || recs[code] !== JSON.stringify(recordOf(S))) handOn(c, code); // before the copies go: that is no hand of his
     dropCopies(S); // a scenario left holding the same marks as the one on show is not kept
     if (before[code] !== teamState(S)) {
       c.touched.add(code);
@@ -229,7 +251,8 @@ function onLeaveLine(c, change) {
 
 /**
  * Saves every team whose work changed, one write at a time and in order. A failed save stays on show until a later one works, and refuses Apply's preview.
- * `auto`: no click of his started this save (a load, a pull, the lineup bar's news; c.autoMove marks those), so the server carries his_at and only a click moves it.
+ * `auto`: no click of his started this save (a load, a pull, the lineup bar's news; c.autoMove marks those), so the server carries his_at and only a click moves it. Team by team, only one his own hand
+ * changed (handsOn) goes as his; any other goes as `auto`, before his, so the last save asks for them all, and in a save of his a started one is left as it stands.
  * Each save names the team's his_at as this page last saw it (`base`) and its record as last seen (`seen`): the server refuses with CHANGED_ELSEWHERE when the disk's differs, and the page takes the other work (c.onConflict) instead of writing over it.
  * A SYNC_RUNNING refusal (GitHub's data is coming down) is tried again after SYNC_WAIT_MS, the change kept.
  */
@@ -244,10 +267,16 @@ function savedAfterReplay(c, code) {
 }
 
 export function saveDirty(c, auto = c.autoMove === true) {
-  const name = c.slate;
-  for (const [code, S] of Object.entries(c.model.ST)) {
-    const text = JSON.stringify(recordOf(S));
+  const name = c.slate,
+    hands = handsOn(c),
+    dirty = [];
+  for (const [code, text] of Object.entries(records(c))) {
+    const his = hands.save.delete(code); // put back when the save fails
     if (text === (c.lastSaved[code] ?? EMPTY_RECORD_TEXT)) continue;
+    if (!his && !auto && !c.saveErrs?.[code] && teamStarted(c.inputs, code)) continue; // a started team that only moved with the news: its record stands too, until his own hand on it
+    dirty.push({ code, text, his });
+  }
+  for (const { code, text, his } of dirty.sort((a, b) => a.his - b.his)) {
     c.lastSaved[code] = text;
     c.saveGen = (c.saveGen ?? 0) + 1; // a save of his own is under way: a read of the server's records during it is not comparable (console.js refresh)
     const gen = c.saveGen;
@@ -256,16 +285,17 @@ export function saveDirty(c, auto = c.autoMove === true) {
       slate: name,
       team: code,
       text,
-      auto,
+      auto: !his,
       seen: typeof c.serverSeen?.[code] === "string" ? textSig(c.serverSeen[code]) : null,
       base: c.serverHisAt?.[code] ?? null,
     });
-    const from = [...(c.sendFrom ?? [])].sort(); // where his changes in it were made, for the Log (the app's server sends the save to the board itself: change-log-hook.js)
+    const from = his || auto ? [...(c.sendFrom ?? [])].sort() : []; // where his changes in it were made, for the Log (the app's server sends the save to the board itself: change-log-hook.js)
     c.saveQueue = c.saveQueue.then(async () => {
       try {
         // the last save queued asks what the page's preview would ask, so its answer can stand for that preview (console-auto.js sentWithSave)
         const inputs = c.inputs,
-          ask = !auto && gen === c.saveGen && name === c.slate && inputs?.basis ? sendAsk(c, sendTeams(c)) : null;
+          ask =
+            his && !auto && gen === c.saveGen && name === c.slate && inputs?.basis ? sendAsk(c, sendTeams(c)) : null;
         const out = await c.api(`/api/slate/${encodeURIComponent(name)}/scenarios`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -274,7 +304,7 @@ export function saveDirty(c, auto = c.autoMove === true) {
             record: JSON.parse(text),
             base: c.serverHisAt?.[code] ?? null,
             ...seenOf(c, [code], true),
-            ...(auto ? { auto: true } : {}),
+            ...(his ? {} : { auto: true }),
             ...(from.length ? { from } : {}),
             ...(c.lastSaved[code] !== text ? { more: true } : {}),
             ...(ask ? { ask } : {}),
@@ -300,6 +330,7 @@ export function saveDirty(c, auto = c.autoMove === true) {
       } catch (e) {
         if (e.code === "CHANGED_ELSEWHERE") answered(); // another page's newer work stands: a closing page would be refused the same; a replay that lays his moves on it is a save of its own
         if (name !== c.slate) return;
+        if (his) handsOn(c).save.add(code); // his change is still to land: the save that carries it is his too
         if (e.code === "CHANGED_ELSEWHERE") {
           // the disk holds work this page has not seen: the next read lays his moves on it and saves again (console.js replayOnto), never a box or a toast
           c.lastSaved[code] = text;
@@ -355,7 +386,8 @@ function saveStep(c) {
 
 export function mutate(c, text, fn) {
   const before = c.on === false ? null : vals(c, [c.G.cur]), // the figures before, for the Console's ripple; not read while the Console is not on show (nothing there to ripple)
-    was = states(c);
+    was = states(c),
+    recs = records(c);
   c.G.roleMoves = null; // the five-starter note names only the move that made it
   c.stepAt = stepStamp(c); // one time for every stamp this step writes
   try {
@@ -365,7 +397,7 @@ export function mutate(c, text, fn) {
   } finally {
     c.stepAt = null;
   }
-  touch(c, was, { track: true });
+  touch(c, was, recs, { track: true });
   // where the change was made, for the Log's words on the send that carries it (walkthrough 12-24: a card's minutes press was logged as "your Console send"); console-auto.js sendFrom
   (c.sendFrom ??= new Set()).add(c.autoMove === true ? "auto" : (c.moveFrom ?? "console"));
   pushHist(c, text);
@@ -531,6 +563,7 @@ export function restore(c, i) {
   const o = JSON.parse(G.hist[i].s),
     before = vals(c, [G.cur, o.cur]), // the step may bring back another team's page
     was = states(c),
+    recs = records(c),
     leaving = G.hist[G.hi];
   // A reverted news entry remembers the history step it was reverted from, and goes back to applied only when a restore reaches that step again. A step he has since overwritten is gone, so the entry stays reverted.
   const anchors = (G.revertedAt ??= new Map());
@@ -553,7 +586,7 @@ export function restore(c, i) {
     alignNews(next, memo); // and the news records follow the screen: reverted, or applied again
   }
   layCharts(c.model); // the minutes on the chart moves of the step he is on now
-  touch(c, was);
+  touch(c, was, recs);
   G.cur = o.cur;
   G.hi = i;
   G.editing = false;
@@ -575,6 +608,7 @@ export function setPin(c, t, id, k, raw) {
   const S = c.model.ST[t];
   if (S.outs.includes(id)) return false;
   const v = Math.max(0, Math.min(PIN_MAX[k], Math.round(raw * 1000) / 1000));
+  handOn(c, t); // the same number typed again changes nothing here, but the board may show another
   mutate(c, `${t} ${nameOf(c, t, id)} ${FN[k]} = ${fmtv(k, v)}`, () => {
     pinsOf(S, keyOf(S.outs))[k][id] = v;
   });
@@ -605,6 +639,7 @@ export function setMinutes(c, t, id, raw) {
   if (S.outs.includes(id)) return false;
   const total = Math.max(0, Math.min(PIN_MAX.m, Math.round(raw * 1000) / 1000)),
     model = modelMinutes(c, t, id);
+  handOn(c, t); // as setPin
   if (typeof model !== "number" || !Number.isFinite(model)) {
     mutate(c, `${t} ${nameOf(c, t, id)} minutes = ${fmtv("m", total)} (typed: the model has no figure for him)`, () => {
       const pn = pinsOf(S, keyOf(S.outs));

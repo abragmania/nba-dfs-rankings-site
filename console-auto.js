@@ -4,10 +4,11 @@
 // Only the teams he changed in this page's life, and teams the board already holds an Apply for, are sent: another team's old saved work
 // stays unsent and is named as one line until he next changes that team. What a send holds back (planNotesList) is shown as "partial",
 // never as up to date. Each takes the console's shared state `c`; c.auto is set only by createConsole, so the tests' fake consoles send nothing by themselves.
-import { keyOf } from "./console-engine.js?v=6169bfb8fdba";
-import { calcKept, hasPins } from "./console-model.js?v=6169bfb8fdba";
-import { saveDirty, seenOf, SYNC_WAIT_MS } from "./console-moves.js?v=6169bfb8fdba";
-import { LOOK } from "./look.js?v=6169bfb8fdba";
+import { keyOf } from "./console-engine.js?v=42e9ee19e109";
+import { calcKept, hasPins } from "./console-model.js?v=42e9ee19e109";
+import { handsOn, saveDirty, seenOf, SYNC_WAIT_MS } from "./console-moves.js?v=42e9ee19e109";
+import { teamStarted } from "./console-tipped.js?v=42e9ee19e109";
+import { LOOK } from "./look.js?v=42e9ee19e109";
 
 const post = (c, body) =>
   c.api(`/api/slate/${encodeURIComponent(c.slate)}/console/apply`, {
@@ -85,11 +86,15 @@ export function syncWords(sync) {
   return { cls: "ok", text: `Board and optimizer up to date${s.at ? ` · ${etTime(s.at)}` : ""}`, lines };
 }
 
-/** The teams a send covers: those he changed in this page's life (c.touched), those the board holds an Apply for, and any `extra`. Sorted. */
-export const sendTeams = (c, extra = []) =>
+/** The teams the board follows: those he changed in this page's life (c.touched), those the board holds an Apply for, and any `extra`. Sorted. */
+const followedTeams = (c, extra = []) =>
   [...new Set([...(c.touched ?? []), ...Object.keys(c.applied?.keys ?? {}), ...extra])]
     .filter((t) => c.model.ST[t])
     .sort();
+/** The teams a send covers: those the board follows, less each whose game has started, unless a change of his own on it is still to go (console-moves.js handsOn) or it is in `extra` (the card's own
+ *  team): a started team's numbers stand as at its tip until he moves that team himself. */
+export const sendTeams = (c, extra = []) =>
+  followedTeams(c, extra).filter((t) => extra.includes(t) || handsOn(c).send.has(t) || !teamStarted(c.inputs, t));
 /**
  * Whether the console may send or save by itself, with no click of his (a load, a pull): never on a locked slate and never on one that is not the newest. A click of his keeps
  * sending as before. Fails closed on what the inputs say (locked true, newest false); a console with no such fields (a test's fake) is left as it was. Pure.
@@ -154,22 +159,32 @@ export function resendChanged(c, before) {
 }
 
 /** A send the slate switch dropped (review 11-21 round 2, item 2): its teams are kept by slate, so his saved change still reaches that slate's board when it is opened again. */
-export function keepDropped(c, slate, teams) {
+export function keepDropped(c, slate, teams, hands = c.hands?.slate === slate ? c.hands.send : new Map()) {
+  // hands: the teams his own hand had changed (console-moves.js handsOn), kept as his, so one whose game starts meanwhile still goes
   if (!slate || (!teams?.size && !teams?.length)) return;
-  const kept = (c.droppedSends ??= new Map()).get(slate) ?? new Set();
-  for (const t of teams) kept.add(t);
+  const kept = (c.droppedSends ??= new Map()).get(slate) ?? new Set(),
+    his = (c.droppedHands ??= new Map()).get(slate) ?? new Set();
+  for (const t of teams) {
+    kept.add(t);
+    if (hands.has(t)) his.add(t);
+  }
   c.droppedSends.set(slate, kept);
+  c.droppedHands.set(slate, his);
 }
 /** After a load: the teams a switch dropped on this slate are marked changed and to go again. True when any (his clicks: the send is his, never auto). */
 export function requeueDropped(c) {
   const kept = c.droppedSends?.get(c.slate);
   if (!kept?.size) return false;
+  const his = c.droppedHands?.get(c.slate),
+    { send } = handsOn(c);
   c.droppedSends.delete(c.slate);
+  c.droppedHands?.delete(c.slate);
   c.touched ??= new Set();
   c.pending ??= new Set();
   let any = false;
   for (const t of kept)
     if (c.model?.ST?.[t]) {
+      if (his?.has(t)) send.set(t, (send.get(t) ?? 0) + 1);
       c.touched.add(t);
       c.pending.add(t);
       any = true;
@@ -334,11 +349,13 @@ export function createAutoApply(c, { refreshInputs, onState }) {
     };
     onState();
   };
-  /** After a send: the teams it covered are no longer pending; what it held back is "partial". */
-  const settle = (res, teams, was) => {
+  /** After a send: the teams it covered are no longer pending; what it held back is "partial". carried: his changes as the send found them (handsOn send); a team he changed again since is still his to go. */
+  const settle = (res, teams, was, carried = new Map()) => {
     for (const t of was) if (teams.includes(t)) c.pending.delete(t);
+    const { send: hands } = handsOn(c);
+    for (const t of teams) if (hands.get(t) === carried.get(t)) hands.delete(t);
     const notes = res ? planNotesList(res.plan) : [],
-      unsent = unsentTeams(c, sendTeams(c));
+      unsent = unsentTeams(c, followedTeams(c));
     set(notes.length ? "partial" : "ok", { notes, unsent });
   };
   /**
@@ -393,7 +410,8 @@ export function createAutoApply(c, { refreshInputs, onState }) {
   /** One send; a pull that landed since the console read its inputs reads them again (his work rebased on the new Tonight) and sends once more. */
   async function sendWith(teamsOf, check, auto = false) {
     const slate = c.slate,
-      was = new Set(c.pending);
+      was = new Set(c.pending),
+      hands = new Map(handsOn(c).send);
     let teams = teamsOf();
     if (!teams.length) {
       settle(null, teams, was);
@@ -405,7 +423,7 @@ export function createAutoApply(c, { refreshInputs, onState }) {
       // Adam 12-02: his own chart move or role mark has landed, so the inputs are read again first, with the board's rows, rather than after a preview the server would refuse (CONSOLE_OLD_PULL)
       await refreshInputs({ players: true });
       if (slate !== c.slate) {
-        keepDropped(c, slate, teams);
+        keepDropped(c, slate, teams, hands);
         return null;
       } // the slate changed under it: kept to go again on that slate (round 2, item 2)
       teams = teamsOf();
@@ -421,7 +439,7 @@ export function createAutoApply(c, { refreshInputs, onState }) {
         // his own change: the server sends it with the save, so once his saves have landed there is nothing to ask when the last one's answer already says how the board stands
         await allSaved(c, slate);
         if (slate !== c.slate) {
-          keepDropped(c, slate, teams);
+          keepDropped(c, slate, teams, hands);
           return null;
         }
         teams = teamsOf();
@@ -440,7 +458,7 @@ export function createAutoApply(c, { refreshInputs, onState }) {
       }
     } catch (e) {
       if (slate !== c.slate)
-        keepDropped(c, slate, teams); // the slate changed under it: kept to go again on that slate (round 2, item 2)
+        keepDropped(c, slate, teams, hands); // the slate changed under it: kept to go again on that slate (round 2, item 2)
       else if (e.code === "CONSOLE_MOVED" && e.capped)
         return { plan: null, out: null, moved: movedLater(teams, e, auto, check) }; // kept, never an error: the card and the foot say when it goes again
       throw e;
@@ -450,8 +468,8 @@ export function createAutoApply(c, { refreshInputs, onState }) {
       if (c.movedRetry?.slate === slate) for (const t of teams) c.movedRetry.direct.delete(t); // this send carried a card team the timer was to send
     }
     if (slate === c.slate)
-      settle(res, teams, told ? new Set(c.pending) : was); // told: a change made while this waited has landed with its own save too
-    else keepDropped(c, slate, teams); // dropped by the switch (previewAndSend answers null): kept, never lost without a word
+      settle(res, teams, told ? new Set(c.pending) : was, told ? new Map(handsOn(c).send) : hands); // told: a change made while this waited has landed with its own save too
+    else keepDropped(c, slate, teams, hands); // dropped by the switch (previewAndSend answers null): kept, never lost without a word
     return res;
   }
   async function send() {
