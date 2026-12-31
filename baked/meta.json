@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-31T02:13:29.493Z",
-  "sourceCommit": "6d912601bcb935cdd22034e188b820f15cc9c4c0",
+  "publishedAt": "2026-12-31T02:33:52.675Z",
+  "sourceCommit": "71f5cf9214ae9af44266e31654eb55940ab4fc1f",
   "latest": {
     "slate": "2026-12-30-main",
     "players": 176,
@@ -13,31 +13,31 @@
       "pulled_at": "2026-12-30T20:50:15-05:00",
       "pull_facts": {
         "last_check": {
-          "checked_at": "2026-12-31T01:50:25.512Z",
-          "result": "pulled",
+          "checked_at": "2026-12-31T02:20:54.669Z",
+          "result": "unchanged",
           "slate": "2026-12-30-late",
           "board_updated": "Wed, Dec 30, 7:48 PM CT"
         },
         "public_reads": {
           "espn_lines": {
-            "ok_ms": 1798681815000,
+            "ok_ms": 1798683646000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           },
           "espn_injuries": {
-            "ok_ms": 1798681815000,
+            "ok_ms": 1798683646000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           }
         },
         "slate": "2026-12-30-late",
-        "bbm_checked_at": "2026-12-31T02:09:10.000Z",
+        "bbm_checked_at": "2026-12-31T02:33:11.000Z",
         "nba_edition": {
-          "label": "8:45 PM",
-          "published_at": "2026-12-31T01:45:04.000Z",
-          "seen_at": "2026-12-31T01:45:47.000Z"
+          "label": "9:15 PM",
+          "published_at": "2026-12-31T02:15:09.000Z",
+          "seen_at": "2026-12-31T02:20:46.000Z"
         },
         "last_read": {
           "read_at": "2026-12-30T22:07:46.411Z",
@@ -55,14 +55,14 @@
   "files_missing": [],
   "cards": {
     "log": 0,
-    "usage": 0,
-    "kept": 418,
+    "usage": 23,
+    "kept": 395,
     "none": 0
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2026-12-31T01:50:25.512Z",
-      "result": "pulled",
+      "checked_at": "2026-12-31T02:20:54.669Z",
+      "result": "unchanged",
       "slate": "2026-12-30-late",
       "board_updated": "Wed, Dec 30, 7:48 PM CT"
     },
