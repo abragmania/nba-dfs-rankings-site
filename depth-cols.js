@@ -7,7 +7,7 @@
 // The order of the bench on every page is the chart read across (minutes-rules.js chartOrder).
 // A move also says what it claims (withClaims): `over`, the men he was put over, and `under`, the men put over him. What a drag says of the minutes is read from these (claimPairs), not from where the
 // sources have the men, so it stands when they change their order. A move saved before 12-28 has neither field.
-import { POSITIONS, UNLISTED, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js?v=8192947a615c";
+import { POSITIONS, UNLISTED, bestFive, factsOf, factsFromList, unsureOf } from "./five-fit.js?v=c8ed8c278e9e";
 export { POSITIONS };
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;

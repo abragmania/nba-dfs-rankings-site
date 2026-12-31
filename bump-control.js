@@ -6,8 +6,8 @@
 // as null) and redraws from the players the server answers. On a man with a typed projection the thumbs raise and lower
 // the typed number (Adam, 5:41 PM ET 2026-10-29), as the NFL app does. This file is the one copy of the pair's and the
 // Proj figure's markup and of the press; the limits come from override-limits.js, shared with the server.
-import { esc, dec1, hisProj } from "./board-util.js?v=8192947a615c";
-import { BUMP_STEP_PCT, BUMP_MAX_STEPS } from "./override-limits.js?v=8192947a615c";
+import { esc, dec1, hisProj } from "./board-util.js?v=c8ed8c278e9e";
+import { BUMP_STEP_PCT, BUMP_MAX_STEPS } from "./override-limits.js?v=c8ed8c278e9e";
 
 export { BUMP_STEP_PCT, BUMP_MAX_STEPS };
 const MINUS = "−"; // a real minus sign, never a hyphen

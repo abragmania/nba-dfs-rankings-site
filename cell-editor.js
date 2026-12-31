@@ -3,10 +3,10 @@
 // lifted out and put back around each redraw: the same element, with what was typed, its caret and its listeners. The box is
 // laid over the figure, right-aligned to it, while the figure keeps its place hidden, so no column moves. The outcomes are
 // pure and tested in node; the rest is tested on a stand-in page.
-import { PROJ_MAX, OWN_MAX, BUMP_STEP_PCT, PIN_MAX } from "./override-limits.js?v=8192947a615c";
-import { tonightRate } from "./figures.js?v=8192947a615c";
-import { pressSettle } from "./press-settle.js?v=8192947a615c";
-import { remScale } from "./board-util.js?v=8192947a615c";
+import { PROJ_MAX, OWN_MAX, BUMP_STEP_PCT, PIN_MAX } from "./override-limits.js?v=c8ed8c278e9e";
+import { tonightRate } from "./figures.js?v=c8ed8c278e9e";
+import { pressSettle } from "./press-settle.js?v=c8ed8c278e9e";
+import { remScale } from "./board-util.js?v=c8ed8c278e9e";
 
 export const HINT = "Enter saves, Esc cancels";
 // Two decimals, the precision the slate and the server keep, so the box shows the stored number itself.

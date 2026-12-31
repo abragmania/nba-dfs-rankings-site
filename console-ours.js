@@ -3,9 +3,9 @@
 // The optimizer is always fed our minutes with his marks and typed minutes on top (Adam 10:36 AM 12-08: the TwoGun / Ours / Ours + my edits switch is gone; R20-R25, R21): the tier engine
 // knows his marks and typed minutes, so the other men move with a role mark, and a typed number replaces only its own man. A team with no engine inputs falls back to the Console's sharing of
 // TwoGun's minutes, said on the team (console-engine.js). A stored `source` in an old scenario record is never read. The tier engine's inputs are team.tier (server/minutes/tier-inputs.js).
-import { tierUse, tierScenario, tierFive, callTimes } from "./console-tier.js?v=8192947a615c";
-import { isNum } from "./figures.js?v=8192947a615c";
-import { newsFlips, whoseCall } from "./role-marks.js?v=8192947a615c";
+import { tierUse, tierScenario, tierFive, callTimes } from "./console-tier.js?v=c8ed8c278e9e";
+import { isNum } from "./figures.js?v=c8ed8c278e9e";
+import { newsFlips, whoseCall } from "./role-marks.js?v=c8ed8c278e9e";
 
 /**
  * By man id, the look role-marks.js trimToFive takes on the Console's own resolvers (the review of 11-20): whoseOf (his Starter call or the lineup news's), atOf (ms: when the call in force was made, the
