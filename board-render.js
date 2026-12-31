@@ -1,14 +1,14 @@
 // The board page's drawing of the header, games strip, Player list head and rows, moved out of board.js.
-import { keepFocus, slateRefMs } from "./board-util.js?v=3bb7914d49c2";
-import { inPoolView } from "./pool-view.js?v=3bb7914d49c2";
-import { fitGameStrip } from "./games-fit.js?v=3bb7914d49c2";
-import { fitPlayerCol } from "./player-fit.js?v=3bb7914d49c2";
-import { sortNote } from "./columns.js?v=3bb7914d49c2";
-import { valueScale, floorValue, headHtml, rowEntries, begunMen, comparePlayers, minSourceOf } from "./player-table.js?v=3bb7914d49c2";
-import { filterPlayers } from "./filters.js?v=3bb7914d49c2";
-import { oppOpen } from "./opp-view.js?v=3bb7914d49c2";
-import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=3bb7914d49c2";
-import { renderSources } from "./board-load.js?v=3bb7914d49c2";
+import { keepFocus, slateRefMs } from "./board-util.js?v=fd37940e37b0";
+import { inPoolView } from "./pool-view.js?v=fd37940e37b0";
+import { fitGameStrip } from "./games-fit.js?v=fd37940e37b0";
+import { fitPlayerCol } from "./player-fit.js?v=fd37940e37b0";
+import { sortNote } from "./columns.js?v=fd37940e37b0";
+import { valueScale, floorValue, headHtml, rowEntries, begunMen, comparePlayers, minSourceOf } from "./player-table.js?v=fd37940e37b0";
+import { filterPlayers } from "./filters.js?v=fd37940e37b0";
+import { oppOpen } from "./opp-view.js?v=fd37940e37b0";
+import { topHtml, gamesHtml, headTitle as viewHeadTitle, pillLocked } from "./board-views.js?v=fd37940e37b0";
+import { renderSources } from "./board-load.js?v=fd37940e37b0";
 import {
   $,
   colourOf,
@@ -37,7 +37,7 @@ import {
   renderFilterMarks,
   renderChips,
   editors,
-} from "./board.js?v=3bb7914d49c2";
+} from "./board.js?v=fd37940e37b0";
 
 // ---------- header ----------
 export const renderBoxNote = () => renderSources(); // the box score line lives under Sources and pull times nothing at the top; a box-score change only redraws that list (the site, with no box freshness, shows none)
@@ -152,4 +152,15 @@ export function renderRows() {
   );
   stickyHeights(); // after the rows: measured before them, the browser laid the page out once for this and again for the rows
   fitPlayerCol(); // the Player column to the widest name on show (player-fit.js)
+  clearTimeout(soon); // whatever asked for a draw soon has it now; cleared last, so a draw that threw is still tried again
+  soon = null;
+}
+let soon = null;
+/** The rows drawn once the work under way has ended, unless a full draw comes first: the console's answer is followed in the same moment by its send settling, which draws the list itself (instant-pins.js check).
+ *  The timer draws whatever slate is on show when it fires, so a switch in between leaves nothing old. */
+export function renderRowsSoon() {
+  soon ??= setTimeout(() => {
+    soon = null;
+    if (S.slate) renderRows();
+  }, 0);
 }

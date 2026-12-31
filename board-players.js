@@ -1,18 +1,18 @@
 // The board page's player apply and edit helpers: the override key, the apply of players, the self-check refresh and the row minute step, moved out of board.js.
-import { stepMinutes } from "./min-step.js?v=3bb7914d49c2";
-import { takeAnswer, overrideKey } from "./slate-refresh.js?v=3bb7914d49c2";
-import { loadSlate, renderSources } from "./board-load.js?v=3bb7914d49c2";
-import { renderRows } from "./board-render.js?v=3bb7914d49c2";
-import { renderPick } from "./board-chips.js?v=3bb7914d49c2";
-import { S, toast, api, saves, boardMarks, lineupBar } from "./board.js?v=3bb7914d49c2";
+import { stepMinutes } from "./min-step.js?v=fd37940e37b0";
+import { takeAnswer, overrideKey } from "./slate-refresh.js?v=fd37940e37b0";
+import { loadSlate, renderSources } from "./board-load.js?v=fd37940e37b0";
+import { renderRows } from "./board-render.js?v=fd37940e37b0";
+import { renderPick } from "./board-chips.js?v=fd37940e37b0";
+import { S, toast, api, saves, boardMarks, lineupBar } from "./board.js?v=fd37940e37b0";
 
 /** The figures a build scores from Adam's overrides, as one string: the panel compares it before and after a build to say
  *  "built before your last projection or ownership change" (stars leave it unchanged). */
 export function ovKeyOf() {
   return overrideKey(S.players);
 }
-/** Takes the override fields from the server's players onto the board's (keeping the season figures and the opponent text). */
-export function applyPlayers(players) {
+/** Takes the override fields from the server's players onto the board's (keeping the season figures and the opponent text). draw: how the rows are drawn, at once unless the caller says (board.js gives the console's answers renderRowsSoon). */
+export function applyPlayers(players, draw = renderRows) {
   saves.countSave();
   const a = saves.answerRows(players, takeAnswer); // the server's rows with the answer taken (never a guess), then his changes still on their way over them (board-saves.js)
   // An answer with no player list is an unknown outcome, never "nobody" (review 11-21 F11): the slate is read again and the toast says so.
@@ -40,7 +40,7 @@ export function applyPlayers(players) {
     ]),
   ); // a row waiting on his box takes the answer too
   S.byId = new Map(S.players.map((p) => [p.dk_id, p]));
-  renderRows();
+  draw();
   renderPick();
   lineupBar.redraw(); // the News tab shows his applied minutes at once (it reads S.players, which this just updated)
   refreshCheck();
