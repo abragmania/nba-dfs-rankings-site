@@ -666,3 +666,34 @@ body:not(.phone) #opt .lu:not(.wk) .crow.lslot.open{min-height:3.25rem;grid-temp
   body:not(.phone) #opt .lu:not(.wk)>.cap{grid-column:2;grid-row:6;align-self:start}
   body:not(.phone) #opt .lu:not(.wk)>.loctl{grid-column:2;grid-row:7;align-self:start}
 }
+/* Build settings read as one menu (Adam 1:18 PM 12-31: the block was a pile of unlike rows): a card under its header, every row the same height with its label on the left
+   and its control on the right, one size of box and button throughout, and the two folded sections as menu rows with their arrow at the right edge. Desktop and iPad; the phone keeps its own. */
+body:not(.phone) #opt>.setop{width:calc(100% - 1rem);margin-left:0.5rem;margin-right:0.5rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;border-color:var(--am);color:var(--tx)}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~:is(.set.row,.tlmsg,.teams,.ovf,.tlim,.setmsg){--mb:color-mix(in srgb,var(--tx) 22%,transparent);margin:0 0.5rem;padding:0.4375rem 0.5rem;background:color-mix(in srgb,var(--tx) 5%,var(--p));border:0;border-left:1px solid var(--mb);border-right:1px solid var(--mb);border-bottom:1px solid color-mix(in srgb,var(--tx) 10%,transparent);font-size:0.8125rem;color:var(--tx);min-height:2.375rem;box-sizing:border-box}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.lgs{border-bottom:1px solid var(--mb);border-radius:0 0 0.375rem 0.375rem;margin-bottom:0.75rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~:is(.set.row,.teams,.ovf) :is(input,select){height:1.75rem;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--tx) 32%,transparent);border-radius:0.25rem;background:var(--p);color:var(--tx);font-size:0.8125rem;font-weight:700}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim :is(input,select){border-color:color-mix(in srgb,var(--tx) 32%,transparent);border-radius:0.25rem;background:var(--p);color:var(--tx)}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~:is(.set.row,.teams,.ovf,.tlim) :is(input,select):focus{border-color:var(--am);outline:0}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.set.row{display:grid;grid-template-columns:1fr 1fr;gap:0.375rem 1.25rem;align-items:center}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.set.row label{flex-direction:row;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.8125rem;color:var(--tx)}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.set.row input,body:not(.phone) #opt>.setop[aria-expanded="true"]~.set.row .f-maxTotalOwn input{width:3.75rem;text-align:center}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.set.row .tlall{height:1.75rem;border-radius:0.25rem;font-size:0.75rem;justify-self:end;align-self:center}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.set.row:has(.f-maxTotalOwn) .tlall{grid-column:1 / -1}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~:is(.teams,.ovf){display:flex;align-items:center;gap:0.4375rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams .tl{font-size:0.8125rem;font-weight:400;color:var(--tx)}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams.ownhd{border-bottom:0;padding-bottom:0;min-height:0;padding-top:0.5rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams.ownhd .ovs>span:not(.ovc){color:var(--mu);font-size:0.75rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.ovf.own{flex-wrap:nowrap;gap:0.25rem;font-size:0.75rem;padding-left:0.625rem;padding-right:0.625rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.ovf.own input{width:2.25rem;padding:0;text-align:center}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.ovf.own :is(.ovt,.ol){height:1.75rem;border-radius:0.25rem;padding:0 0.375rem;font-size:0.75rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.ovf.own .ol{margin-left:auto}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams .seg button{height:1.75rem;min-height:0;padding:0 0.75rem;font-size:0.8125rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams input{width:3rem;text-align:center}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk{padding-top:0;padding-bottom:0}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk>.blkh{width:100%;min-height:2.375rem;display:flex;align-items:center;gap:0.5rem;padding:0;font-size:0.8125rem;color:var(--tx);cursor:pointer}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk>.blkh .blks{color:var(--mu);font-size:0.75rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk>.blkh i{margin-left:auto;color:var(--mu);font-size:0.875rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk>.blkh:hover :is(.blkt,i){color:var(--am)}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk.open{padding-bottom:0.5rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.setmsg[hidden]{display:none}

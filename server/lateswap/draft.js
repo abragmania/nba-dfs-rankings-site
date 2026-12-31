@@ -6,15 +6,15 @@
 // last run ended early, or null), notes, names: [{ name, from (the eight it held when last rolled), locks, excludes, picked, showing (a version's
 // index, or null for the lineup it holds), heldBest (the last roll found nothing better than what it holds), why (why it has no new lineup, or
 // null), notes, versions: [{ lineup, proven, broke, uniqueWhy, roll }] }] }.
-import { SLOTS } from "../../slots.js?v=10299d201737";
-import { partialNote } from "../lineup/build-run.js?v=10299d201737";
-import { spotModeOf } from "./board-excludes.js?v=10299d201737";
-import { readEntries } from "./entries-csv.js?v=10299d201737";
-import { contextFor, entryStatus, frozenWhy, holdsMen, nameOf, notAddableWhy, spotPins } from "./entry-state.js?v=10299d201737";
-import { canGoIn } from "./labels.js?v=10299d201737";
-import { settleLateLocks } from "./late-locks.js?v=10299d201737";
-import { lineupOf, restoreUsable, spotEntries, spotNames, unsureRowsOf, unusableIn } from "./maps.js?v=10299d201737";
-import { MAX_ROLLS, applyRoll, rollLineup } from "./reopt.js?v=10299d201737";
+import { SLOTS } from "../../slots.js?v=9162ceb0d5f7";
+import { partialNote } from "../lineup/build-run.js?v=9162ceb0d5f7";
+import { spotModeOf } from "./board-excludes.js?v=9162ceb0d5f7";
+import { readEntries } from "./entries-csv.js?v=9162ceb0d5f7";
+import { contextFor, entryStatus, frozenWhy, holdsMen, nameOf, notAddableWhy, spotPins } from "./entry-state.js?v=9162ceb0d5f7";
+import { canGoIn } from "./labels.js?v=9162ceb0d5f7";
+import { settleLateLocks } from "./late-locks.js?v=9162ceb0d5f7";
+import { lineupOf, restoreUsable, spotEntries, spotNames, unsureRowsOf, unusableIn } from "./maps.js?v=9162ceb0d5f7";
+import { MAX_ROLLS, applyRoll, rollLineup } from "./reopt.js?v=9162ceb0d5f7";
 
 const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 const isText = (v) => typeof v === "string";
