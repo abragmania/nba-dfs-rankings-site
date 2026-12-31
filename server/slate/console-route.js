@@ -7,22 +7,22 @@
 // Writes go through openSlate (origin and content type, as the overrides route) and read the files only after the body has arrived,
 // so overlapping POSTs each apply onto the other's saved result. Like the overrides route they carry no lock check: late swap builds
 // read the overrides after the main lock.
-import path from "../../site/shim/path.js?v=fd37940e37b0";
-import { refuseCrossSiteRead } from "../lib/origin.js?v=fd37940e37b0";
-import { dataDir, error, info, warn } from "../../site/shim/log.js?v=fd37940e37b0";
-import { forgetUnder, openLook, sharedLook, withSharedLook } from "../lib/file-looks.js?v=fd37940e37b0";
-import { waitOutSync } from "./http-helpers.js?v=fd37940e37b0";
-import { badBase } from "./mode-file.js?v=fd37940e37b0";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=fd37940e37b0";
-import { resendHeld } from "./resend.js?v=fd37940e37b0";
-import { SLATE_NAME, readSlate } from "./store.js?v=fd37940e37b0";
-import { buildInputs } from "../../site/shim/app-only.js?v=fd37940e37b0";
-import { readScenarios, writeScenarios, checkTeamBody } from "./scenarios.js?v=fd37940e37b0";
-import { migrateTypedMinutes, typedKeptLine } from "./min-adjust.js?v=fd37940e37b0";
-import { planApply, applyRecord, reverseChanges, checkKeys, checkTeams, sourceRefusal } from "./console-apply.js?v=fd37940e37b0";
-import { readOverrides, writeOverrides, applyChanges, mergeOverrides } from "./overrides.js?v=fd37940e37b0";
-import { basePlayers } from "./base-players.js?v=fd37940e37b0";
-import { recordSig } from "../../console-model.js?v=fd37940e37b0";
+import path from "../../site/shim/path.js?v=6169bfb8fdba";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=6169bfb8fdba";
+import { dataDir, error, info, warn } from "../../site/shim/log.js?v=6169bfb8fdba";
+import { forgetUnder, openLook, sharedLook, withSharedLook } from "../lib/file-looks.js?v=6169bfb8fdba";
+import { waitOutSync } from "./http-helpers.js?v=6169bfb8fdba";
+import { badBase } from "./mode-file.js?v=6169bfb8fdba";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=6169bfb8fdba";
+import { resendHeld } from "./resend.js?v=6169bfb8fdba";
+import { SLATE_NAME, readSlate } from "./store.js?v=6169bfb8fdba";
+import { buildInputs } from "../../site/shim/app-only.js?v=6169bfb8fdba";
+import { readScenarios, writeScenarios, checkTeamBody } from "./scenarios.js?v=6169bfb8fdba";
+import { migrateTypedMinutes, typedKeptLine } from "./min-adjust.js?v=6169bfb8fdba";
+import { planApply, applyRecord, reverseChanges, checkKeys, checkTeams, sourceRefusal } from "./console-apply.js?v=6169bfb8fdba";
+import { readOverrides, writeOverrides, applyChanges, mergeOverrides } from "./overrides.js?v=6169bfb8fdba";
+import { basePlayers } from "./base-players.js?v=6169bfb8fdba";
+import { recordSig } from "../../console-model.js?v=6169bfb8fdba";
 
 export const USAGE_OFF = { state: "off", message: "The usage table is not connected on this server." };
 
@@ -413,8 +413,17 @@ export async function sendSaved(
     });
     if (r.status === "ok" && ask)
       preview = () => {
+        const handedOut = look.memo.get("answers handed out"); // before the look lets go of what was worked out in it
         forgetUnder(look, path.join(dataDir(), "slates", slate)); // the send wrote in the slate's folder: those files are looked at again
-        return withSharedLook(look, () => after(slate, ask, ctx, { slateData, usage, nowMs, build }));
+        return withSharedLook(look, () =>
+          after(slate, ask, ctx, {
+            slateData,
+            usage,
+            nowMs,
+            build,
+            made: answersStand(handedOut, inputs, Boolean(ctx.ourPlayers), nowMs) ? { inputs, ours } : null,
+          }),
+        );
       };
   } catch (e) {
     log.error("his save: the server's send failed; the page's own send follows", {
@@ -451,13 +460,25 @@ export async function sendSaved(
   }
 }
 /**
- * The page's own preview, worked right after the server's send on what it left on disk: { plan (publicPlan), ours (the board's figures it was worked on) } when the page's inputs are this server's and
- * nothing is left to send for any team it asks about; null otherwise (a newer pull, another setting, a team still to go, an `ask` not well formed), and the page previews and sends itself. The inputs
- * and figures are asked for again as a preview's are, because the send can move what the engine reads (his Out on a team the board was not held for); unmoved, the kept ones answer.
+ * Whether the inputs and the board's figures the send was made on still stand after its write: each answer the keepers handed out for them (minutes/engine-cache.js answerFor) is asked whether anything
+ * it was made from has moved, in one go. False when the inputs, or the figures (withFigures: an engine is wired), did not come from a keeper: then nothing is known of them, and they are asked for
+ * again. Run in the send's own look, its slate folder let go of.
  */
-export function planAfterSave(slate, ask, ctx, { slateData, usage, nowMs, build }) {
+export function answersStand(handedOut, inputs, withFigures, nowMs) {
+  const seen = new Map(),
+    ofInputs = (handedOut ?? []).findIndex((h) => h.answer === inputs);
+  if (ofInputs < 0 || (withFigures && ofInputs === handedOut.length - 1)) return false; // the figures are asked for after the inputs
+  return handedOut.every((h) => h.stands(nowMs, seen));
+}
+/**
+ * The page's own preview, worked right after the server's send on what it left on disk: { plan (publicPlan), ours (the board's figures it was worked on) } when the page's inputs are this server's and
+ * nothing is left to send for any team it asks about; null otherwise (a newer pull, another setting, a team still to go, an `ask` not well formed), and the page previews and sends itself.
+ * made: { inputs, ours } the send was made on, when they still stand (answersStand); null when something they were made from has moved, because the send can move what the engine reads (his Out on a
+ * team the board was not held for): the inputs and figures are then asked for again as a preview's are.
+ */
+export function planAfterSave(slate, ask, ctx, { slateData, usage, nowMs, build, made = null }) {
   const keep = {},
-    inputs = build(slate, slateData, { usage, nowMs, keep });
+    inputs = made?.inputs ?? build(slate, slateData, { usage, nowMs, keep });
   if (sourceRefusal(inputs)) return null;
   if (
     ask.source_default !== (inputs.source_default ?? null) ||
@@ -468,7 +489,7 @@ export function planAfterSave(slate, ask, ctx, { slateData, usage, nowMs, build 
   const checked = checkKeys(ask.scenarios, inputs),
     teams = checkTeams(ask.teams, inputs);
   if (!checked.ok || !teams.ok || !teams.only) return null;
-  const ours = oursOn(ctx, slate, slateData, keep, nowMs),
+  const ours = made ? made.ours : oursOn(ctx, slate, slateData, keep, nowMs),
     { players } = basePlayers(slate, slateData, nowMs, ctx.ourPlayers ? () => ours : undefined);
   const plan = planApply(inputs, readScenarios(slate), readOverrides(slate), players, checked.keys, teams.only);
   return idlePlan(plan) ? { plan: publicPlan(plan), ours } : null;
