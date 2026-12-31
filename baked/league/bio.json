@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "ESPN team rosters and athlete pages",
- "as_of": "2026-12-30T15:01:03.832Z",
+ "as_of": "2026-12-31T00:20:11.365Z",
  "men": {
   "1966": {
    "name": "LeBron James",
@@ -289,7 +289,7 @@
   },
   "6583": {
    "name": "Anthony Davis",
-   "team": "WAS",
+   "team": "GSW",
    "height_in": 82,
    "weight_lb": 253,
    "dob": "1993-03-11",
