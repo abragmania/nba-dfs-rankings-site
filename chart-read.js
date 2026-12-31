@@ -1,7 +1,7 @@
 // What is read off the one depth chart once his moves are on it: the chart read across, and the minutes predictor's starter backups and order. Pure, and apart from the engine's own modules, so the
 // Console and the public site work the same from a chart moved in the browser (depth-lay.js) as the app's engine does from the saved one (server/minutes/depth-view.js, predictor-chart.js).
-import { POSITIONS, claimPairs, reaches } from "./depth-cols.js?v=9162ceb0d5f7";
-import { nameKey } from "./name-key.js?v=9162ceb0d5f7";
+import { POSITIONS, claimPairs, reaches } from "./depth-cols.js?v=baa6ffde28a5";
+import { nameKey } from "./name-key.js?v=baa6ffde28a5";
 
 /** The chart read across, the Minutes page's order: every column's first man (PG to C), then every second man, and on, then the men with no position, then `rest` (keys) the chart does not hold. Pure. */
 export function chartOrderOf(chart, rest = []) {

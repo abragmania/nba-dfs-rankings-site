@@ -1,12 +1,12 @@
 // The optimizer panel's settings (panel.js draws them in its settings block): reading the typed settings into the
 // optimizer's settings, the per-viewer storage of what was typed, the team overrides read from storage, and the
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
-import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=9162ceb0d5f7";
-import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=9162ceb0d5f7";
-import { BUILD_ON } from "./floor.js?v=9162ceb0d5f7";
-import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=9162ceb0d5f7";
-import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=9162ceb0d5f7";
-import { readLogic } from "./logic-rules.js?v=9162ceb0d5f7";
+import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=baa6ffde28a5";
+import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=baa6ffde28a5";
+import { BUILD_ON } from "./floor.js?v=baa6ffde28a5";
+import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=baa6ffde28a5";
+import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=baa6ffde28a5";
+import { readLogic } from "./logic-rules.js?v=baa6ffde28a5";
 
 const N = SLOTS.length;
 // No min salary setting (Adam's ruling, 2026-10-29): an older stored minSalary is ignored because FIELDS leaves it out.
@@ -396,8 +396,9 @@ export function lowOwnedHtml(rules, { open = false, msg = null, typed = {} } = {
           ["over", "over"],
         ],
       )}<input data-lr="pct" inputmode="decimal" placeholder="—"${box("pct")}><span>% owned</span><button class="ol sm" data-op="lradd">Add</button><span class="ovmsg">${esc(msg ?? "")}</span></div>`;
-  // The label and the rules already set, each with its remove, then the form with its boxes showing, in the words he says it.
-  return `<div class="teams ownhd"><span class="tl">Ownership</span><span class="ovs">${chips || `<span>no rule set</span>`}</span></div>${form}`;
+  // Folded to one line like Team limits and Rules: the title, the rules that are set, the arrow. Open, the rules stand with their removes over the form with its boxes showing.
+  const sum = rules.length ? rules.map(ruleChip).join(", ") : "none";
+  return `<div class="tlim blk own${open ? " open" : ""}">${blockHead("ow", "Ownership", sum, open)}<div class="blkb"${open ? "" : " hidden"}>${chips ? `<div class="ovs">${chips}</div>` : ""}${form}</div></div>`;
 }
 /** Storage key of a mode's team and game limits for a slate (Adam, 11-13: Cash and GPP each keep their own). */
 export const overridesKey = (slate, mode) => `nbaboard.opt.teams.${mode}.${slate}`;
@@ -563,7 +564,7 @@ const fallbackText = (raw, side) => {
 // 12-25: "they should not always be visible"), kept per browser under its own key, never in the saved settings, so his saved settings load unchanged. Any
 // other key kept there (a "qr" from the short-lived separate Quick rules block) is not read, and the next toggle writes it away.
 const OPEN_KEY = "nbaboard.opt.open";
-export const BLOCKS = Object.freeze(["tl", "lg"]);
+export const BLOCKS = Object.freeze(["tl", "lg", "ow"]); // "ow" is the Ownership rules block (GPP), folded like the other two (Adam 1:26 PM 12-31)
 
 /** { tl, lg }: true for a block he left open in this browser; anything unreadable is closed. */
 export function readOpenBlocks(tryStore) {
@@ -756,7 +757,7 @@ export function settingsHtml(P, teams, games = [], { count = true, order = null,
     field("teamMax", "Team max", "Max per team: the most players a lineup takes from one team") +
     `${all.btn}</div>${all.note}` +
     (gpp
-      ? lowOwnedHtml(raw.lowRules ?? [], { open: P.lrOpen, msg: P.lrMsg, typed: P.lrForm ?? {} }) +
+      ? lowOwnedHtml(raw.lowRules ?? [], { open: P.blkOpen?.ow === true, msg: P.lrMsg, typed: P.lrForm ?? {} }) +
         droppedRulesHtml(P.rulesDropped, line) +
         variance
       : `<div class="teams ownoff">Ownership limits: GPP only</div>`) +

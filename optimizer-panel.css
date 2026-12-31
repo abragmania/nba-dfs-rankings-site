@@ -38,7 +38,9 @@ body{--fl:#6fd0ff;--flt:var(--fl)}body.light{--flt:#0a6b9c}
 @media (min-width:1831px),(pointer:fine) and (min-width:1180px){.opt:has(.lu:not(.wk)){position:sticky;top:0;align-self:start;max-height:100dvh;overflow-y:auto}}
 /* The Player list's panel does the same (Adam 10:14 AM 12-31: the open Build settings slid behind the stuck working lineup and could not be read or reached): the whole panel stays in view beside the
    list and scrolls inside itself when it is taller than the screen, so the lineup never covers the settings under it. Only the count and Build stay stuck at its top. */
-@media (min-width:1831px),(pointer:fine) and (min-width:1180px){.opt:has(>.setop){position:sticky;top:0;align-self:start;max-height:100dvh;overflow-y:auto;scrollbar-width:thin}.opt:has(>.setop)>:is(.lu,.act){position:static}}
+@media (min-width:1831px),(pointer:fine) and (min-width:1180px){.opt:has(>.setop){position:sticky;top:0;align-self:start;max-height:calc(100dvh - var(--opt-top,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column}.opt:has(>.setop)>*{flex:none}.opt:has(>.setop)>:is(.lu,.act){position:static}.opt:has(>.setop)>.lu.wk{flex:1 1 auto;min-height:11rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.opt:has(>.setop)>.lu.wk .wkr.empty{height:2.375rem}}
+/* The column is as tall as the window below where it starts (--opt-top, kept by board.js), so all of it is in view the moment the page opens and at every scroll position; when it does not fit,
+   the working lineup is what scrolls inside it, never the settings, its empty seats are shorter, and a wheel over the column never moves the player list (Adam 1:17 PM 12-31). */
 /* At every other width the lineup lets go while the settings are open, so they scroll into full view. */
 .opt:has(>.setop[aria-expanded="true"])>:is(.lu,.act){position:static}
 /* The working lineup is the main thing in the optimizer panel (Player list only; .wk is not on late swap's band): larger rows in fixed columns, an open slot as a dashed seat, the totals read at a glance. */
@@ -684,10 +686,10 @@ body:not(.phone) #opt>.setop[aria-expanded="true"]~:is(.teams,.ovf){display:flex
 body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams .tl{font-size:0.8125rem;font-weight:400;color:var(--tx)}
 body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams.ownhd{border-bottom:0;padding-bottom:0;min-height:0;padding-top:0.5rem}
 body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams.ownhd .ovs>span:not(.ovc){color:var(--mu);font-size:0.75rem}
-body:not(.phone) #opt>.setop[aria-expanded="true"]~.ovf.own{flex-wrap:nowrap;gap:0.25rem;font-size:0.75rem;padding-left:0.625rem;padding-right:0.625rem}
-body:not(.phone) #opt>.setop[aria-expanded="true"]~.ovf.own input{width:2.25rem;padding:0;text-align:center}
-body:not(.phone) #opt>.setop[aria-expanded="true"]~.ovf.own :is(.ovt,.ol){height:1.75rem;border-radius:0.25rem;padding:0 0.375rem;font-size:0.75rem}
-body:not(.phone) #opt>.setop[aria-expanded="true"]~.ovf.own .ol{margin-left:auto}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim .ovf.own{flex-wrap:nowrap;gap:0.25rem;font-size:0.75rem;padding-left:0.625rem;padding-right:0.625rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim .ovf.own input{width:2.25rem;padding:0;text-align:center}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim .ovf.own :is(.ovt,.ol){height:1.75rem;border-radius:0.25rem;padding:0 0.375rem;font-size:0.75rem}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim .ovf.own .ol{margin-left:auto}
 body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams .seg button{height:1.75rem;min-height:0;padding:0 0.75rem;font-size:0.8125rem}
 body:not(.phone) #opt>.setop[aria-expanded="true"]~.teams input{width:3rem;text-align:center}
 body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk{padding-top:0;padding-bottom:0}
@@ -697,3 +699,6 @@ body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk>.blkh i{margin-left
 body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk>.blkh:hover :is(.blkt,i){color:var(--am)}
 body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.blk.open{padding-bottom:0.5rem}
 body:not(.phone) #opt>.setop[aria-expanded="true"]~.setmsg[hidden]{display:none}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim .ovf.own{display:flex;align-items:center;padding:0.125rem 0 0.375rem;border:0;background:none;color:var(--tx)}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim .ovf.own input{height:1.75rem;box-sizing:border-box;font-size:0.8125rem;font-weight:700}
+body:not(.phone) #opt>.setop[aria-expanded="true"]~.tlim.own .ovs{padding:0 0 0.375rem}
