@@ -1,12 +1,12 @@
 // The optimizer panel's settings (panel.js draws them in its settings block): reading the typed settings into the
 // optimizer's settings, the per-viewer storage of what was typed, the team overrides read from storage, and the
 // ownership rules (GPP only; own-rules.js). Everything here is pure or touches browser storage only; the clicks live in panel.js.
-import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=5b33ff6366c6";
-import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=5b33ff6366c6";
-import { BUILD_ON } from "./floor.js?v=5b33ff6366c6";
-import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=5b33ff6366c6";
-import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=5b33ff6366c6";
-import { readLogic } from "./logic-rules.js?v=5b33ff6366c6";
+import { esc, tipMs, slateRefMs, logo } from "./board-util.js?v=10299d201737";
+import { SLOTS, DEFAULT_COUNT, MAX_COUNT } from "./slots.js?v=10299d201737";
+import { BUILD_ON } from "./floor.js?v=10299d201737";
+import { readLimits, sentLimits, probeJson, ABSENT } from "./row-limits.js?v=10299d201737";
+import { toRule, ruleWords, ruleChip, ownConflict, sameRule } from "./own-rules.js?v=10299d201737";
+import { readLogic } from "./logic-rules.js?v=10299d201737";
 
 const N = SLOTS.length;
 // No min salary setting (Adam's ruling, 2026-10-29): an older stored minSalary is ignored because FIELDS leaves it out.
@@ -376,24 +376,28 @@ export function lowOwnedHtml(rules, { open = false, msg = null, typed = {} } = {
     .join("");
   const dir = typed.dir === "max" ? "max" : "min",
     side = typed.side === "over" ? "over" : "under";
-  const seg = (op, now, pairs) =>
-    `<div class="seg">${pairs.map(([v, w]) => `<button data-op="${op}" data-v="${v}"${v === now ? ' class="on"' : ""}>${w}</button>`).join("")}</div>`;
+  // Each of the two choices is one button that shows what is chosen and flips on a press: two-button toggles made the row wider than the panel.
+  const flip = (op, now, pairs) => {
+    const [, word] = pairs.find(([v]) => v === now),
+      [other, otherWord] = pairs.find(([v]) => v !== now);
+    return `<button class="ovt" data-op="${op}" data-v="${other}" title="Press for ${otherWord}">${word} ▾</button>`;
+  };
   const full = rules.length >= MAX_LOW_RULES;
-  const form = !full
-    ? `<div class="ovf">${seg("lrdir", dir, [
+  const form = full
+    ? `<div class="ovf own"><span class="ovmsg">At most ${MAX_LOW_RULES} ownership rules</span></div>`
+    : `<div class="ovf own">${flip("lrdir", dir, [
         ["min", "at least"],
         ["max", "at most"],
-      ])}<input data-lr="count" inputmode="numeric" placeholder="—"${box("count")}><span>men</span>${seg(
+      ])}<input data-lr="count" inputmode="numeric" placeholder="—"${box("count")}><span>men</span>${flip(
         "lrside",
         side,
         [
           ["under", "under"],
           ["over", "over"],
         ],
-      )}<input data-lr="pct" inputmode="decimal" placeholder="—"${box("pct")}><span>% owned</span><button class="ol sm" data-op="lradd">Add</button><span class="ovmsg">${esc(msg ?? "")}</span></div>`
-    : "";
-  const addBtn = full ? `<span class="ovmsg">At most ${MAX_LOW_RULES} ownership rules</span>` : "";
-  return `<div class="teams"><span class="tl">Ownership:</span><span class="ovs">${chips || `<span>none</span>`}</span>${addBtn}</div>${form}`;
+      )}<input data-lr="pct" inputmode="decimal" placeholder="—"${box("pct")}><span>% owned</span><button class="ol sm" data-op="lradd">Add</button><span class="ovmsg">${esc(msg ?? "")}</span></div>`;
+  // The label and the rules already set, each with its remove, then the form with its boxes showing, in the words he says it.
+  return `<div class="teams ownhd"><span class="tl">Ownership</span><span class="ovs">${chips || `<span>no rule set</span>`}</span></div>${form}`;
 }
 /** Storage key of a mode's team and game limits for a slate (Adam, 11-13: Cash and GPP each keep their own). */
 export const overridesKey = (slate, mode) => `nbaboard.opt.teams.${mode}.${slate}`;
@@ -755,7 +759,7 @@ export function settingsHtml(P, teams, games = [], { count = true, order = null,
       ? lowOwnedHtml(raw.lowRules ?? [], { open: P.lrOpen, msg: P.lrMsg, typed: P.lrForm ?? {} }) +
         droppedRulesHtml(P.rulesDropped, line) +
         variance
-      : "") +
+      : `<div class="teams ownoff">Ownership limits: GPP only</div>`) +
     `${limits}${rules}${unreadableAll}${gone}` +
     `<div class="setmsg"${msg ? "" : " hidden"} title="${esc(msg)}">${esc(msg)}</div>`
   );
