@@ -1,7 +1,7 @@
 // The board's message toast: it sits beside the control just clicked (the row, slot or button), amber for a notice and red only for
 // an error (kind "err"); with no clicked control on the page it sits at the bottom. It ends by itself after 4 seconds.
 // Moved out of board.js unchanged (file split, 11-17); made once by the page.
-import { remScale } from "./board-util.js?v=c8ed8c278e9e";
+import { remScale } from "./board-util.js?v=21d7195c6cfe";
 
 export function createToast() {
   const $ = (id) => document.getElementById(id);

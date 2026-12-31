@@ -1,12 +1,12 @@
 // The one-click pick of whom a Starter mark replaces (PROJECT.md, Starter marks, Adam 3:53-3:54 PM 11-20): when his standing Starter mark puts a man in a full five, the five men he could replace show as
 // small name buttons on one line, the man the rule benches lit; a click on another records the pick with the mark (role_picks, saved as the mark's `replaces`; console-moves.js saveRoles), a click on the
 // lit pick returns to the rule's choice. The rule is role-marks.js trimToFive, the same for the board's engine and the Console. The Console's Starters list and the player card (card-role.js) draw it.
-import { esc } from "./board-util.js?v=c8ed8c278e9e";
-import { keyOf, teamFor } from "./console-engine.js?v=c8ed8c278e9e";
-import { chipName } from "./console-model.js?v=c8ed8c278e9e";
-import { liveFlips } from "./console-roles.js?v=c8ed8c278e9e";
-import { tierFive, tierUse } from "./console-tier.js?v=c8ed8c278e9e";
-import { mutate } from "./console-moves.js?v=c8ed8c278e9e";
+import { esc } from "./board-util.js?v=21d7195c6cfe";
+import { keyOf, teamFor } from "./console-engine.js?v=21d7195c6cfe";
+import { chipName } from "./console-model.js?v=21d7195c6cfe";
+import { liveFlips } from "./console-roles.js?v=21d7195c6cfe";
+import { tierFive, tierUse } from "./console-tier.js?v=21d7195c6cfe";
+import { mutate } from "./console-moves.js?v=21d7195c6cfe";
 
 /**
  * His standing Starter marks that took a place in a full five on the scenario on show: { id: { gone (the man benched), dflt (the rule's choice), picked (his pick is in force), mine (his pick, in force or not, or

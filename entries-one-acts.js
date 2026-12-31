@@ -1,11 +1,11 @@
 // What the presses of the one-lineup screen do (the buttons' data-a in entries-one.js): opening a lineup by itself, going back, the list of
 // players. The server keeps one set of new lineups at a time, so a lineup opened from the list is one of its own, let go again untouched.
-import { act, draw, keepReo, setView } from "./entries-main.js?v=c8ed8c278e9e";
-import { heldWhy, isUntouched, plural, reoptOp } from "./entries-plan.js?v=c8ed8c278e9e";
-import { reoSign } from "./entries-reo-settings.js?v=c8ed8c278e9e";
-import { kindOf } from "./entries-cards.js?v=c8ed8c278e9e";
-import { menSign } from "./entries-reopt.js?v=c8ed8c278e9e";
-import { findFive, freshRolls } from "./entries-reopt-acts.js?v=c8ed8c278e9e";
+import { act, draw, keepReo, setView } from "./entries-main.js?v=21d7195c6cfe";
+import { heldWhy, isUntouched, plural, reoptOp } from "./entries-plan.js?v=21d7195c6cfe";
+import { reoSign } from "./entries-reo-settings.js?v=21d7195c6cfe";
+import { kindOf } from "./entries-cards.js?v=21d7195c6cfe";
+import { menSign } from "./entries-reopt.js?v=21d7195c6cfe";
+import { findFive, freshRolls } from "./entries-reopt-acts.js?v=21d7195c6cfe";
 
 /** What the list of players was read for; another pull, a new board or a game that starts makes it old. */
 const signOf = (E) =>

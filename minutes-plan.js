@@ -2,18 +2,18 @@
 // is worked here but a team the predictor cannot run for, whose men take their depth chart's usual through the same step (team-minutes.js settle). The board's engine (server/minutes/one-plan.js) and the Console
 // (console-tier.js tierScenario, in the browser) both run this one function, so a man's minutes are the same on both. A man with no figure at all is missing, named; never a stand-in (R1).
 // Pure; tests/minutes_rules.test.mjs.
-import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=c8ed8c278e9e";
-import { settle, GAME_MAX } from "./team-minutes.js?v=c8ed8c278e9e";
-import { claimsAt, playsOf } from "./team-spots.js?v=c8ed8c278e9e";
-import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=c8ed8c278e9e";
-import { byImportance } from "./rotation-tonight.js?v=c8ed8c278e9e";
-import { benchPlusBy } from "./bench-plus-rule.js?v=c8ed8c278e9e";
-import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=c8ed8c278e9e";
-import { rampOf } from "./return-ramp.js?v=c8ed8c278e9e";
-import { idleOf } from "./idle-bench.js?v=c8ed8c278e9e";
-import { planNotes } from "./minutes-plan-notes.js?v=c8ed8c278e9e";
-import { noGamesWhy, secondLacks, secondMinutes } from "./second-minutes.js?v=c8ed8c278e9e";
-import { isNum } from "./is-num.js?v=c8ed8c278e9e";
+import { predictTeamMinutes, profileFromJson, chartFromJson } from "./predictor-core.js?v=21d7195c6cfe";
+import { settle, GAME_MAX } from "./team-minutes.js?v=21d7195c6cfe";
+import { claimsAt, playsOf } from "./team-spots.js?v=21d7195c6cfe";
+import { movesOf, whyLine as movesLine } from "./minutes-moves.js?v=21d7195c6cfe";
+import { byImportance } from "./rotation-tonight.js?v=21d7195c6cfe";
+import { benchPlusBy } from "./bench-plus-rule.js?v=21d7195c6cfe";
+import { gapNotes, BOARD_MEMBERS } from "./predictor-foot.js?v=21d7195c6cfe";
+import { rampOf } from "./return-ramp.js?v=21d7195c6cfe";
+import { idleOf } from "./idle-bench.js?v=21d7195c6cfe";
+import { planNotes } from "./minutes-plan-notes.js?v=21d7195c6cfe";
+import { noGamesWhy, secondLacks, secondMinutes } from "./second-minutes.js?v=21d7195c6cfe";
+import { isNum } from "./is-num.js?v=21d7195c6cfe";
 
 export const r1 = (v) => Math.round(v * 10) / 10;
 export const signed = (v) => `${v > 0 ? "+" : "−"}${r1(Math.abs(v))}`;

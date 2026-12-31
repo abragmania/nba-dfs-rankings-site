@@ -135,8 +135,8 @@ body:not(.phone) #card .cfs{white-space:nowrap;margin-left:0.625rem;font-size:0.
 .card .cf-tbl td{position:relative;padding:0.125rem 0.5rem;color:var(--tx);font-weight:700;vertical-align:middle}
 .card .cf-tbl td:first-child{text-align:left;color:var(--mu);font-weight:400;padding-left:1.25rem;white-space:normal}
 .card .cf-tbl .cfug{color:var(--tx);font-weight:800;font-size:0.8125rem;margin-left:0.125rem}
-.card .cf-tbl .cfkey{display:block;font-size:0.8125rem;color:var(--rd);font-weight:800}
-.card .cf-tbl .cfout{display:block;font-size:0.75rem;color:var(--dim);font-weight:400}
+.card .cf-tbl .cfkey{font-size:0.875rem;color:var(--rd);font-weight:800}
+.card .cf-tbl .cfout{display:block;font-size:0.8125rem;color:var(--tx);font-weight:400;white-space:normal}
 .card .cf-tbl td i.cfdd{color:var(--dim);font-size:0.5625rem;font-weight:400}
 .card .cf-tbl small.cfk{color:var(--dim);font-size:0.75rem;font-weight:400;margin-right:0.25rem}
 .card .cf-tbl sup{font-size:0.5625rem;color:var(--dim);margin-left:0.1875rem;font-weight:500;vertical-align:baseline}

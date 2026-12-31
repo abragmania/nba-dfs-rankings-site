@@ -1,8 +1,8 @@
 // Late swap mode (Adam, 2026-10-29): after lock, a man whose game has started is frozen in his lineup slot, and a started man
 // who is not in the lineup can no longer be added. Pure ES module (the browser and the server both load it): the time
 // "now" is always passed in, never read from the clock here, so the tests inject it.
-import { tipMs } from "./board-util.js?v=c8ed8c278e9e";
-import { SLOTS } from "./slots.js?v=c8ed8c278e9e";
+import { tipMs } from "./board-util.js?v=21d7195c6cfe";
+import { SLOTS } from "./slots.js?v=21d7195c6cfe";
 
 /** Each slot man's last row and started state, so a man a new pull drops is still known by name. A man off the slate keeps what was remembered, else `rowOf(id)` (a built card's row, one this page held). Pure. */
 export function rememberSlots(slots, byId, started, last = null, rowOf = null) {
@@ -50,7 +50,7 @@ export function goneRefusal(gone, slotNames) {
 }
 
 /** The slate's own date at noon UTC, null when the name carries none: one copy, in board-util.js (re-exported for late swap's callers). */
-export { slateRefMs } from "./board-util.js?v=c8ed8c278e9e";
+export { slateRefMs } from "./board-util.js?v=21d7195c6cfe";
 
 /**
  * Who has started at nowMs: a man whose tip (read with tipMs against refMs, the slate's date) is at or before nowMs.

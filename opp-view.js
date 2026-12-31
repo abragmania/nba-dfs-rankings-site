@@ -2,9 +2,9 @@
 // rows and the player card. Every figure is read from his rate's step effects (rate-effects.js, on the board row as our_rate.effects); a percent is a step's DK/min over his DK/min before
 // tonight's game (effects.before), so the parts and their net share one base. The net shown is the sum of the parts as shown (each rounded first), so the parts on screen add up to it.
 // A step his rate was made without says "not in build" ("n/a" in the narrow Pace cell), a factor with no figure is the dash with its reason, never a 0 (G62). Pure strings and one open-row set; tests/rate_effects.test.mjs.
-import { esc } from "./board-util.js?v=c8ed8c278e9e";
-import { OPP_PARTS } from "./rate-effects.js?v=c8ed8c278e9e";
-import { NEW_OUT_GAMES } from "./inj-model.js?v=c8ed8c278e9e";
+import { esc } from "./board-util.js?v=21d7195c6cfe";
+import { OPP_PARTS } from "./rate-effects.js?v=21d7195c6cfe";
+import { NEW_OUT_GAMES } from "./inj-model.js?v=21d7195c6cfe";
 
 const LABEL = Object.fromEntries(OPP_PARTS);
 /** His step effects from the board row, or null. */
@@ -199,6 +199,9 @@ export function bigOutOf(rows) {
   };
   // a man with no board row to look at stays in the count
   big.counts = (name, id = null) => !(usual(name, id) < ROTATION_OUT_MIN);
+  big.usual = usual;
+  // loud on the card: a 20-minute man, however long he has been out (Adam 2:37 PM 12-31, Jalen Johnson)
+  big.star = (name, id = null) => usual(name, id) >= BIG_OUT_MIN;
   return big;
 }
 /** The usage row's parts: { fig: "14.8% → 14.7%" (or "x1.027", or ""), who: "3 out" | "6 out: Cunningham +5" | "nobody out" | "" }. Names only for the outs big(name, id) says matter, at most 3; big.counts leaves men
@@ -220,10 +223,16 @@ export function usageParts(x, usg = null, big = null) {
           .map(([n]) => n)
       : [],
     rest = outs.length - named.length;
+  // Every rotation man out by his full name for the card: the loud ones (big) first, then the rest, each group by usual minutes, most first (Adam 2:37 PM 12-31).
+  const mins = ([n, id]) => (typeof big?.usual?.(n, id) === "number" ? big.usual(n, id) : -1),
+    list = outs
+      .map((o) => ({ name: String(o[0]), loud: Boolean(big?.star?.(o[0], o[1])), min: mins(o) }))
+      .sort((a, b) => b.loud - a.loud || b.min - a.min);
   return {
     fig,
     named: named.map(last),
     rest,
+    list,
     who: !Array.isArray(x.outs)
       ? ""
       : !outs.length
@@ -233,12 +242,21 @@ export function usageParts(x, usg = null, big = null) {
         : `${outs.length} out${named.length ? `: ${named.map(last).join(", ")}${rest ? ` +${rest}` : ""}` : ""}`,
   };
 }
-/** The same as html for the card (Adam 6:41 PM 12-10): the two figures bold and bright; under them the starters and key men newly out by name, loud, and everyone else out as a small dim count (Adam 1:38 PM 12-30). */
+/** The same as html for the card: the two figures bold and bright; under them "OUT:" and every rotation man out by his full name, the starters and key men newly out first and loud, the rest after them in the
+ *  normal face, at most OUT_SHOWN names and then a count (Adam 2:37 PM 12-31). */
+export const OUT_SHOWN = 6;
 export function usageLabelHtml(x, usg = null, big = null) {
   if (x.state !== "on") return "Usage";
-  const { fig, who, named, rest } = usageParts(x, usg, big);
-  const small = !named.length ? who : rest ? `+${rest} out` : "";
-  return `Usage${fig ? ` <b class="cfug">${esc(fig)}</b>` : ""}${named.length ? `<span class="cfkey">${esc(named.join(", "))} out</span>` : ""}${small ? `<span class="cfout">${esc(small)}</span>` : ""}`;
+  const { fig, who, list } = usageParts(x, usg, big);
+  const shown = list.slice(0, OUT_SHOWN),
+    more = list.length - shown.length,
+    names = shown.map((m) => (m.loud ? `<b class="cfkey">${esc(m.name)}</b>` : esc(m.name))).join(", ");
+  const out = shown.length
+    ? `<span class="cfout">OUT: ${names}${more ? ` +${more}` : ""}</span>`
+    : who
+      ? `<span class="cfout">${esc(who)}</span>`
+      : "";
+  return `Usage${fig ? ` <b class="cfug">${esc(fig)}</b>` : ""}${out}`;
 }
 
 /** What his base rate holds besides this season, from the row's our_rate (minutes/board.js rateFacts): "college" (a rookie's college start), "season" (no past season and no college start: this season alone), else "past". Pure. */
