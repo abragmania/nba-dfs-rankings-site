@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2026-12-31T18:30:48.693Z",
-  "sourceCommit": "7bc38cb4b6b2f800b68b6835768777354ce92864",
+  "publishedAt": "2026-12-31T18:35:47.825Z",
+  "sourceCommit": "6069f612209260a198a42275b532aacbaf47e429",
   "latest": {
     "slate": "2026-12-31-main",
     "players": 139,
@@ -42,9 +42,9 @@
     "slate": "2026-12-31-main",
     "bbm_checked_at": "2026-12-31T18:30:21.000Z",
     "nba_edition": {
-      "label": "1:15 PM",
-      "published_at": "2026-12-31T18:15:04.000Z",
-      "seen_at": "2026-12-31T18:18:24.000Z"
+      "label": "1:30 PM",
+      "published_at": "2026-12-31T18:30:03.000Z",
+      "seen_at": "2026-12-31T18:33:22.000Z"
     },
     "last_read": {
       "read_at": "2026-12-30T22:07:46.411Z",
