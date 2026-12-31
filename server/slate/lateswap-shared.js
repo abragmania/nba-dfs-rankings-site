@@ -1,10 +1,10 @@
 // What the two answers of /api/slate/<slate>/lateswap share: the old screens' (lateswap-route.js) and the Entries page's (entries-route.js).
-import { error } from "../../site/shim/log.js?v=b799add9a32c";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=b799add9a32c";
-import { SLATE_NAME, listSlates, readLineups, readSlate } from "./store.js?v=b799add9a32c";
-import { readSpotsShown } from "./spots.js?v=b799add9a32c";
-import { slateFor } from "../lateswap/screen-ops.js?v=b799add9a32c";
-import { readSalaryTable } from "../lateswap/salary-table.js?v=b799add9a32c";
+import { error } from "../../site/shim/log.js?v=3bb7914d49c2";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=3bb7914d49c2";
+import { SLATE_NAME, listSlates, readLineups, readSlate } from "./store.js?v=3bb7914d49c2";
+import { readSpotsShown } from "./spots.js?v=3bb7914d49c2";
+import { slateFor } from "../lateswap/screen-ops.js?v=3bb7914d49c2";
+import { readSalaryTable } from "../lateswap/salary-table.js?v=3bb7914d49c2";
 
 /** The spots of a spots.json map that hold a lineup; an emptied spot ({ lineup_id: null }) holds none. */
 export const heldOf = (spots) => Object.fromEntries(Object.entries(spots).filter(([, r]) => r.lineup_id !== null));

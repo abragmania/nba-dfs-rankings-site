@@ -1,11 +1,11 @@
 // What the pull dropdown says to Adam, and what stays in its closed Details. The one choice of it: SHOWN is the short list of causes he sees, each put there on purpose because he can feel it on the board or
 // has to act on it; anything else the app has to say (a new message too) is Details by default, whole and in its own words (pull-now.js detailsHtml). The app, the phone and the public site draw from here.
 // Pure; tested in tests/pull_causes.test.mjs.
-import { etStamp } from "./board-util.js?v=b799add9a32c";
-import { stuckSources } from "./pull-sources.js?v=b799add9a32c";
-import { flagsOf } from "./foot-sections.js?v=b799add9a32c";
-import { footSectionsOf, problemListOf } from "./pull-now.js?v=b799add9a32c";
-import { freshnessOf, twogunMiss, needsSignIn } from "./pull-now-fresh.js?v=b799add9a32c";
+import { etStamp } from "./board-util.js?v=3bb7914d49c2";
+import { stuckSources } from "./pull-sources.js?v=3bb7914d49c2";
+import { flagsOf } from "./foot-sections.js?v=3bb7914d49c2";
+import { footSectionsOf, problemListOf } from "./pull-now.js?v=3bb7914d49c2";
+import { freshnessOf, twogunMiss, needsSignIn } from "./pull-now-fresh.js?v=3bb7914d49c2";
 
 /**
  * The short list: cause -> { tone, clears }. tone "bad" is a red line and turns the badge's dot red: only what he can act on (freshnessOf). "quiet" is a plain line and never does: the app sees to it by

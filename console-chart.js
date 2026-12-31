@@ -2,10 +2,10 @@
 // his minutes, his depth tag (S, 2nd, 3rd) and a B+ mark for a Bench+ man; under it the selected man's bar (up, down, position, Bench+) and the bench order the chart gives. The chart is the engine's own
 // (console-tier.js pageChart: the payload's seed with his moves, the five seated one a position), so what it shows is what the minutes use. A man carrying a move of his has a coloured edge and a button that puts
 // him back (12-28). On the public site a visitor drags his own copy; a move Adam published shows there with the edge and no button. Pure strings, tested in node.
-import { isNum } from "./is-num.js?v=b799add9a32c";
-import { esc, logo, wholeText } from "./board-util.js?v=b799add9a32c";
-import { impactOf, outImpact, TIER_WORD } from "./console-impact.js?v=b799add9a32c";
-import { pageChart, chartView } from "./console-tier.js?v=b799add9a32c";
+import { isNum } from "./is-num.js?v=3bb7914d49c2";
+import { esc, logo, wholeText } from "./board-util.js?v=3bb7914d49c2";
+import { impactOf, outImpact, TIER_WORD } from "./console-impact.js?v=3bb7914d49c2";
+import { pageChart, chartView } from "./console-tier.js?v=3bb7914d49c2";
 import {
   POSITIONS,
   depthPlaces,
@@ -16,7 +16,7 @@ import {
   shortSource,
   plainWhy,
   sameMove,
-} from "./depth-cols.js?v=b799add9a32c";
+} from "./depth-cols.js?v=3bb7914d49c2";
 
 const FILL_NOTE = /Our chart had no healthy man at /;
 

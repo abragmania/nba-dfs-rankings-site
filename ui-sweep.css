@@ -620,3 +620,16 @@ body:not(.phone) .opt .setop:hover{border-color:var(--am)}
 .fa-ok{flex:none;min-height:2.125rem;padding:0 1.125rem;border:1px solid color-mix(in srgb,var(--tx) 45%,transparent);border-radius:0.5rem;background:color-mix(in srgb,var(--tx) 10%,transparent);color:var(--tx);font:inherit;font-weight:700;cursor:pointer}
 .fa-ok:hover{border-color:var(--am);background:color-mix(in srgb,var(--am) 20%,transparent)}
 @media (max-width:899px){.fa-row{flex-wrap:wrap}.fa-h{flex:1 1 0}.fa-men{order:3;flex:1 0 100%;padding:0.5rem 0 0;border-left:0;border-top:1px solid var(--ln)}.fa-ok{min-height:2.75rem}.fa-h{min-width:0;white-space:normal}.fa-g,.fa-m,.fa-m>div{flex:1 1 100%;min-width:0}.fa-m>.cc-face{flex:none}.fa-m>div{flex:1 1 0;white-space:normal}.fa-figs{flex-wrap:wrap;gap:0.125rem 0.75rem;white-space:nowrap}}
+/* The header as Adam picked it (sketch B, 3:31 PM 12-31): Optimizer and Lineups first at the left, the other tabs one size after them with no group captions, the colour switch in its ◐ menu at the far right. On a computer only; the phone and the iPad keep theirs. */
+@media (pointer:fine) and (min-width:1600px){
+  body:not(.phone) .top.top .tgrp{order:0;justify-content:center;align-self:stretch}
+  body:not(.phone) .top.top .tgrp.tmain{margin-left:0.5rem}
+  body:not(.phone) .top.top .tcap{display:none}
+  body:not(.phone) .top.top .tgrp:not(.tmain) .vtabs button{font-size:0.75rem;font-weight:600}
+  body:not(.phone) .top.top .tgrp:not(.tmain)+.tgrp:not(.tmain){margin-left:calc(0.1875rem - 0.5rem)} /* the ten small tabs are one even run: the gap between groups is the gap between tabs */
+  body:not(.phone) .top.top .thbtn{order:6;anchor-name:--thbtn;display:inline-grid;place-items:center;width:2.125rem;height:2.125rem;padding:0;border:1px solid color-mix(in srgb,var(--tx) 38%,transparent);border-radius:0.375rem;background:var(--p2);color:var(--tx);font-size:1rem;cursor:pointer}
+  body:not(.phone) .top.top .thbtn:hover{border-color:var(--am)}
+  body:not(.phone) .top.top .themes[popover]{display:none}
+  body:not(.phone) .top.top .themes[popover]:popover-open{display:flex;flex-direction:column;position:fixed;position-anchor:--thbtn;inset:auto;top:anchor(bottom);right:anchor(right);margin:0.25rem 0 0;padding:0;border:1px solid var(--am);border-radius:0.375rem;overflow:hidden;background:var(--p2);box-shadow:0 0.75rem 2.5rem #000c}
+  body:not(.phone) .top.top .themes[popover] button{min-height:1.875rem;padding:0 0.875rem;font-size:0.75rem;font-weight:600;text-align:left}
+}

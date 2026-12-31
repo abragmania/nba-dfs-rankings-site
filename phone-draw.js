@@ -1,12 +1,12 @@
 // The phone view's DOM steps, apart from its controller (phone.js): the optimizer panel's own controls made thumb size, the Build and Players screens drawn from the
 // board's own state, and the card's tiles. Each takes the board's handles (ctx) and draws only when its markup changed. No second copy of any action (phone.js header).
-import { esc } from "./board-util.js?v=b799add9a32c";
-import { filterWords, SORT_CHIPS, gameLine } from "./phone-model.js?v=b799add9a32c";
-import { pickRowsHtml, handNoteHtml } from "./phone-build.js?v=b799add9a32c";
-import { fitList } from "./fit-names.js?v=b799add9a32c";
-import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=b799add9a32c";
-import { valueScale, gapChipHtml } from "./player-table.js?v=b799add9a32c";
-import { poolCounts } from "./pool-view.js?v=b799add9a32c";
+import { esc } from "./board-util.js?v=3bb7914d49c2";
+import { filterWords, SORT_CHIPS, gameLine } from "./phone-model.js?v=3bb7914d49c2";
+import { pickRowsHtml, handNoteHtml } from "./phone-build.js?v=3bb7914d49c2";
+import { fitList } from "./fit-names.js?v=3bb7914d49c2";
+import { chipsRowHtml, filterLineHtml, listHtml, countLine } from "./phone-players.js?v=3bb7914d49c2";
+import { valueScale, gapChipHtml } from "./player-table.js?v=3bb7914d49c2";
+import { poolCounts } from "./pool-view.js?v=3bb7914d49c2";
 
 const $ = (id) => document.getElementById(id);
 
