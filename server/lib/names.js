@@ -3,7 +3,7 @@
 // nameKey("Marvin Mims Jr.") -> "marvinmims"; lastKey("Marvin Mims Jr.") -> "mims". Accents and punctuation are
 // stripped and generational suffixes dropped so the same player matches across salary files and projections.
 // How a name is cut into words is server/board/name-key.js, which the browser is served too.
-import { nameParts } from "../../name-key.js?v=8b309df5d23e";
+import { nameParts } from "../../name-key.js?v=b799add9a32c";
 const KEYS = new Map(); // a name as written -> its four keys, which depend on nothing else: one board load asks for the same few thousand names over and over (12-15)
 const KEYS_KEPT = 20_000;
 function keysOf(name) {

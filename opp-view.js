@@ -2,9 +2,9 @@
 // rows and the player card. Every figure is read from his rate's step effects (rate-effects.js, on the board row as our_rate.effects); a percent is a step's DK/min over his DK/min before
 // tonight's game (effects.before), so the parts and their net share one base. The net shown is the sum of the parts as shown (each rounded first), so the parts on screen add up to it.
 // A step his rate was made without says "not in build" ("n/a" in the narrow Pace cell), a factor with no figure is the dash with its reason, never a 0 (G62). Pure strings and one open-row set; tests/rate_effects.test.mjs.
-import { esc } from "./board-util.js?v=8b309df5d23e";
-import { OPP_PARTS } from "./rate-effects.js?v=8b309df5d23e";
-import { NEW_OUT_GAMES } from "./inj-model.js?v=8b309df5d23e";
+import { esc } from "./board-util.js?v=b799add9a32c";
+import { OPP_PARTS } from "./rate-effects.js?v=b799add9a32c";
+import { NEW_OUT_GAMES } from "./inj-model.js?v=b799add9a32c";
 
 const LABEL = Object.fromEntries(OPP_PARTS);
 /** His step effects from the board row, or null. */
@@ -201,7 +201,10 @@ export function bigOutOf(rows) {
   big.counts = (name, id = null) => !(usual(name, id) < ROTATION_OUT_MIN);
   big.usual = usual;
   // loud on the card: only the star out, a man who usually starts and plays 20 minutes or more, however long he has been out; every other man out is in the normal face (Adam 2:37 and 2:41 PM 12-31: Jalen Johnson loud, Aaron Wiggins and Jock Landale normal)
-  big.star = (name, id = null) => rowOf(name, id)?.role_usual === "starter" && usual(name, id) >= BIG_OUT_MIN;
+  // what he is when he plays, never how long he has been out: he started most of the games he played this season (the row's games_seen); a man with no games counted falls back on the board's usual role (3:28 PM 12-31, Holmgren and Williams 30 games out)
+  const starts = (r) =>
+    r?.games_seen?.season > 0 ? r.games_seen.starts / r.games_seen.season >= 0.5 : r?.role_usual === "starter";
+  big.star = (name, id = null) => starts(rowOf(name, id)) && usual(name, id) >= BIG_OUT_MIN;
   return big;
 }
 /** The usage row's parts: { fig: "14.8% → 14.7%" (or "x1.027", or ""), who: "3 out" | "6 out: Cunningham +5" | "nobody out" | "" }. Names only for the outs big(name, id) says matter, at most 3; big.counts leaves men

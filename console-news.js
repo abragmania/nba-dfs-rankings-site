@@ -1,14 +1,14 @@
 // The Console's lineup news (Adam approved the mock-up 11-09): one slim strip above the tables (the team's starting five and who said it, the three newest lineup-news entries, the
 // injury report) and, on every man, a small status chip after his name (nameChip; Adam 2:02 PM 11-17 retired the "Status and latest note" column). All of it is the News tab's own data and words: newsModel / teamModel and the page's FIVE_WORD, fiveSaid and
 // feedRowHtml, never a second copy. Pure strings, tested in node. A figure the read does not have is a dash or a plain "not read", never a stand-in. Look: console.css (#console .cn, .sn).
-import { esc, nameOpen, outNameOpen } from "./board-util.js?v=8b309df5d23e";
-import { plain } from "./console-model.js?v=8b309df5d23e";
-import { newsModel, statusChip, timeLabel, etDay } from "./news-model.js?v=8b309df5d23e";
-import { FIVE_WORD, fiveSaid } from "./news-page.js?v=8b309df5d23e";
-import { makeProposals } from "./lineup-proposals.js?v=8b309df5d23e";
-import { newsFacts } from "./news-facts.js?v=8b309df5d23e";
-import { factRow } from "./console-all.js?v=8b309df5d23e";
-import { isNum as num } from "./is-num.js?v=8b309df5d23e";
+import { esc, nameOpen, outNameOpen } from "./board-util.js?v=b799add9a32c";
+import { plain } from "./console-model.js?v=b799add9a32c";
+import { newsModel, statusChip, timeLabel, etDay } from "./news-model.js?v=b799add9a32c";
+import { FIVE_WORD, fiveSaid } from "./news-page.js?v=b799add9a32c";
+import { makeProposals } from "./lineup-proposals.js?v=b799add9a32c";
+import { newsFacts } from "./news-facts.js?v=b799add9a32c";
+import { factRow } from "./console-all.js?v=b799add9a32c";
+import { isNum as num } from "./is-num.js?v=b799add9a32c";
 
 const POS_ORDER = ["PG", "SG", "SF", "PF", "C", "G", "F"];
 const dash = '<span class="nwd">—</span>';
