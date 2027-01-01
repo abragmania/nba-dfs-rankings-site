@@ -2,12 +2,12 @@
 // confirmed him or he is Adam's own pick, orange when only expected), and Adam's typed minutes and DK/min, which the board's Min and DK/m TON
 // cells show with an undo chip. Every write goes through the console (console-card.js), so the console stays the one place they are kept.
 // The pure parts are tested in node; createBoardMarks wires them to the page.
-import { confirmedSince } from "./confirmed-since.js?v=d8db73e6cdb0";
-import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=d8db73e6cdb0";
-import { allStarted } from "./pull-now-fresh.js?v=d8db73e6cdb0";
-import { liveText } from "./console-marks.js?v=d8db73e6cdb0";
-import { adjText, adjShown } from "./console-engine.js?v=d8db73e6cdb0";
-import { syncWords } from "./console-auto.js?v=d8db73e6cdb0";
+import { confirmedSince } from "./confirmed-since.js?v=3fe2aa63f6dc";
+import { esc, isoToEastern, slateRefMs } from "./board-util.js?v=3fe2aa63f6dc";
+import { allStarted } from "./pull-now-fresh.js?v=3fe2aa63f6dc";
+import { liveText } from "./console-marks.js?v=3fe2aa63f6dc";
+import { adjText, adjShown } from "./console-engine.js?v=3fe2aa63f6dc";
+import { syncWords } from "./console-auto.js?v=3fe2aa63f6dc";
 import {
   staleOf,
   withFreshness,
@@ -18,11 +18,11 @@ import {
   LINEUP_LABEL,
   confirmedVote,
   pagesInPlay,
-} from "./lineup-proposals.js?v=d8db73e6cdb0";
-import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=d8db73e6cdb0";
-import { createInstantPins } from "./instant-pins.js?v=d8db73e6cdb0";
-import { serverRowOf } from "./board-saves.js?v=d8db73e6cdb0";
-import { questionOf } from "./cash-rank.js?v=d8db73e6cdb0";
+} from "./lineup-proposals.js?v=3fe2aa63f6dc";
+import { newsRuling, newestStatusCards, statusEntries } from "./news-status.js?v=3fe2aa63f6dc";
+import { createInstantPins } from "./instant-pins.js?v=3fe2aa63f6dc";
+import { serverRowOf } from "./board-saves.js?v=3fe2aa63f6dc";
+import { questionOf } from "./cash-rank.js?v=3fe2aa63f6dc";
 
 const okBlock = (b) => b?.state === "ok" && Array.isArray(b.men);
 const at = (iso) => (iso ? (isoToEastern(iso) ?? iso) : "time unknown");
