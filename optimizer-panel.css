@@ -722,3 +722,22 @@ body:not(.phone) #opt>.cntrow.bld>.gorun .gomsg:not(.err)::after{content:"";heig
 body:not(.phone) #opt>.cntrow.bld>.gorun .gomsg.err{display:block;white-space:normal;line-height:1.3;color:var(--rd)}
 body:not(.phone) #opt>.cntrow.bld>.cntmsg{order:5}
 body:not(.phone) #opt>.setop{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* the tucked-in line and its summary stay on one line */body:not(.phone) #opt>.cntrow.bld:has(.gomsg:not(.err)){border-bottom-color:transparent} /* the progress bar stands where the row's rule was */
+
+/* The working lineup's totals and the buttons under them are pinned to the bottom of the column, always whole in view: when a lineup is too tall, its seats alone scroll above the totals (Adam's screen, the rules repository 1:16 PM 01-01). Empty and filled seats keep their heights; the room comes from the heading's padding, the gaps between seats, the margins around the totals and the two bottom buttons standing side by side. */
+@media (min-width:1831px),(pointer:fine) and (min-width:1180px){
+body:not(.phone) #opt:has(>.setop)>.lu.wk{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0.25rem}
+body:not(.phone) #opt:has(>.setop)>.lu.wk>*{flex:none}
+body:not(.phone) #opt:has(>.setop)>.lu.wk>.wks{flex:1 1 auto;min-height:4.25rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;animation:wksmore linear both;animation-timeline:scroll(self)}
+/* While seats lie below the totals, the last of the seat area fades out, so a hidden seat is never mistaken for the lineup's end; at the list's end, or when all seats fit, nothing fades. A thin scrollbar shows then too, and its width is always kept free, so the seats and their headers are one width whether it shows or not. */
+@keyframes wksmore{0%,95%{mask-image:linear-gradient(to bottom,#000 calc(100% - 1.75rem),transparent)}100%{mask-image:linear-gradient(to bottom,#000 100%,transparent)}}
+}
+body:not(.phone) #opt>.lu.wk>.luh{padding-top:0.375rem;padding-bottom:0.25rem}
+body:not(.phone) #opt>.lu.wk .wkr{margin-bottom:0.125rem}
+body:not(.phone) #opt>.lu.wk .cap{margin-top:0.25rem}
+body:not(.phone) #opt>.setop[aria-expanded="false"]{margin-top:0.25rem;margin-bottom:0.25rem}
+body:not(.phone) #opt>.act:has(>.opentab){display:flex;flex-wrap:wrap;align-items:stretch;gap:0.25rem;padding:0.375rem 0.5rem}
+body:not(.phone) #opt>.act:has(>.opentab)>*{flex:0 0 100%}
+body:not(.phone) #opt>.act:has(>.opentab)>.opentab{flex:1 1 auto;width:auto;margin:0;white-space:nowrap}
+body:not(.phone) #opt>.act:has(>.opentab)>.two:not(:has(.csvall)){flex:1 1 auto;width:auto;white-space:nowrap;display:grid;grid-template-columns:minmax(0,1fr);margin:0}
+body:not(.phone) #opt>.act:has(>.opentab)>.opentab,body:not(.phone) #opt>.act:has(>.opentab)>.two:not(:has(.csvall))>button{padding-left:0.25rem;padding-right:0.25rem}
+body:not(.phone) #opt>.lu.wk .wkt em.fl{display:block} /* "Floor —" on one line, as "Value —" is */

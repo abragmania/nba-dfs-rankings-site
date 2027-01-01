@@ -1,10 +1,10 @@
 // The public site's page script, loaded before board.js: sends the page's /api calls to the browser stand-in, adds the time this copy
 // was published to the header's stamps, says so when this browser will not keep a visitor's changes, and gives the Pull now button its GitHub runner.
-import { installApi } from "./static-api.js?v=e7dc6eeb05b0";
-import { onKeepFailure } from "./shim/fs.js?v=e7dc6eeb05b0";
-import { createSitePull, askPanel } from "./site-pull.js?v=e7dc6eeb05b0";
-import { siteRelay } from "./relay-pull.js?v=e7dc6eeb05b0";
-import { watchCode } from "./fresh-code.js?v=e7dc6eeb05b0";
+import { installApi } from "./static-api.js?v=c70078625166";
+import { onKeepFailure } from "./shim/fs.js?v=c70078625166";
+import { createSitePull, askPanel } from "./site-pull.js?v=c70078625166";
+import { siteRelay } from "./relay-pull.js?v=c70078625166";
+import { watchCode } from "./fresh-code.js?v=c70078625166";
 
 // first, so a page reused from the cache after a publish moves onto the new one before it draws (fresh-code.js)
 watchCode({ moduleUrl: import.meta.url, metaUrl: new URL("../baked/meta.json", import.meta.url).href });

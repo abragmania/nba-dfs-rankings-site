@@ -1,8 +1,8 @@
 // Re-optimizing by lineup (entries late swap, Adam 11-18): the best few fills for one spot's lineup around its started men, and the pick of
 // one of them, which replaces that lineup in every spot holding it; and re-optimizing chosen spots with no removal needed, with a Min % for
 // men who must now be in many entries. Pure: no DOM, no fs; the only clock is the Min % planning's time guard, passed in (clock).
-import { SLOTS } from "../../slots.js?v=e7dc6eeb05b0";
-import { lineupOf, spotEntries, spotNames, sameLineup, unusableIn } from "./maps.js?v=e7dc6eeb05b0";
+import { SLOTS } from "../../slots.js?v=c70078625166";
+import { lineupOf, spotEntries, spotNames, sameLineup, unusableIn } from "./maps.js?v=c70078625166";
 import {
   contextFor,
   nameOf,
@@ -16,7 +16,7 @@ import {
   outAlert,
   spotPins,
   isBoardOut,
-} from "./entry-state.js?v=e7dc6eeb05b0";
+} from "./entry-state.js?v=c70078625166";
 import {
   refused,
   keptFill,
@@ -39,13 +39,13 @@ import {
   confirmFirst,
   holds,
   fillScore,
-} from "./actions.js?v=e7dc6eeb05b0";
-import { planMinimum, PLAN_MAX_MS, minEntries } from "./min-pct.js?v=e7dc6eeb05b0";
-import { excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js?v=e7dc6eeb05b0";
-import { readSettings, logicPlan, isSeed, MAX_SEED, isNotPlaying, playUnknown } from "../lineup/optimize.js?v=e7dc6eeb05b0";
-import { ruleLabel } from "../lineup/collisions.js?v=e7dc6eeb05b0";
-import { ownHits, ruleMet, ruleWords } from "../../own-rules.js?v=e7dc6eeb05b0";
-import { shortName } from "../../card-row.js?v=e7dc6eeb05b0";
+} from "./actions.js?v=c70078625166";
+import { planMinimum, PLAN_MAX_MS, minEntries } from "./min-pct.js?v=c70078625166";
+import { excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js?v=c70078625166";
+import { readSettings, logicPlan, isSeed, MAX_SEED, isNotPlaying, playUnknown } from "../lineup/optimize.js?v=c70078625166";
+import { ruleLabel } from "../lineup/collisions.js?v=c70078625166";
+import { ownHits, ruleMet, ruleWords } from "../../own-rules.js?v=c70078625166";
+import { shortName } from "../../card-row.js?v=c70078625166";
 
 export const MAX_OPTIONS = 10;
 const isIds = (a) => Array.isArray(a) && a.every((id) => typeof id === "string");
