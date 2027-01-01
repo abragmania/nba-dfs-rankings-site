@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2027-01-01T01:12:43.596Z",
-  "sourceCommit": "f69f9aefe831832bf6e1a07817badf91cc0c466d",
+  "publishedAt": "2027-01-01T01:33:51.292Z",
+  "sourceCommit": "f992145251003c73b4ad3d30a9f8eb7e688e3e8e",
   "latest": {
     "slate": "2026-12-31-main",
     "players": 139,
@@ -10,30 +10,30 @@
     {
       "slate": "2026-12-31-late",
       "players": 105,
-      "pulled_at": "2026-12-31T19:50:30-05:00",
+      "pulled_at": "2026-12-31T20:20:52-05:00",
       "pull_facts": {
         "last_check": {
-          "checked_at": "2027-01-01T00:50:37.984Z",
+          "checked_at": "2027-01-01T01:21:00.588Z",
           "result": "pulled",
           "slate": "2026-12-31-late",
-          "board_updated": "Thu, Dec 31, 6:50 PM CT"
+          "board_updated": "Thu, Dec 31, 6:57 PM CT"
         },
         "public_reads": {
           "espn_lines": {
-            "ok_ms": 1798764630000,
+            "ok_ms": 1798766452000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           },
           "espn_injuries": {
-            "ok_ms": 1798764630000,
+            "ok_ms": 1798766452000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           }
         },
         "slate": "2026-12-31-late",
-        "bbm_checked_at": "2027-01-01T01:09:19.000Z",
+        "bbm_checked_at": "2027-01-01T01:27:20.000Z",
         "nba_edition": {
           "label": "7:15 PM",
           "published_at": "2027-01-01T00:15:04.000Z",
@@ -61,10 +61,10 @@
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2027-01-01T00:50:37.984Z",
+      "checked_at": "2027-01-01T01:21:00.588Z",
       "result": "pulled",
       "slate": "2026-12-31-late",
-      "board_updated": "Thu, Dec 31, 6:50 PM CT"
+      "board_updated": "Thu, Dec 31, 6:57 PM CT"
     },
     "public_reads": {
       "espn_lines": {
@@ -83,9 +83,9 @@
     "slate": "2026-12-31-main",
     "bbm_checked_at": "2026-12-31T20:50:12.000Z",
     "nba_edition": {
-      "label": "7:45 PM",
-      "published_at": "2027-01-01T00:45:04.000Z",
-      "seen_at": "2027-01-01T00:47:49.000Z"
+      "label": "8:15 PM",
+      "published_at": "2027-01-01T01:15:04.000Z",
+      "seen_at": "2027-01-01T01:20:52.000Z"
     },
     "last_read": {
       "read_at": "2027-01-01T00:17:04.359Z",
