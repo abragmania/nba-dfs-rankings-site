@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2027-01-01T00:16:10.888Z",
-  "sourceCommit": "c041f802c8c48bb8bf1c0b83f75fb956df432421",
+  "publishedAt": "2027-01-01T00:18:24.855Z",
+  "sourceCommit": "0c0f20d18286c71a40ddd416656508b37b6a49e9",
   "latest": {
     "slate": "2026-12-31-main",
     "players": 139,
@@ -20,13 +20,13 @@
         },
         "public_reads": {
           "espn_lines": {
-            "ok_ms": 1798762487000,
+            "ok_ms": 1798762624000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           },
           "espn_injuries": {
-            "ok_ms": 1798762487000,
+            "ok_ms": 1798762624000,
             "failed_ms": null,
             "fails": 0,
             "why": null
@@ -34,10 +34,14 @@
         },
         "slate": "2026-12-31-late",
         "bbm_checked_at": "2027-01-01T00:14:56.000Z",
-        "nba_edition": null,
+        "nba_edition": {
+          "label": "7:15 PM",
+          "published_at": "2027-01-01T00:15:04.000Z",
+          "seen_at": "2027-01-01T00:17:10.000Z"
+        },
         "last_read": {
-          "read_at": "2027-01-01T00:14:47.865Z",
-          "status": "pulled"
+          "read_at": "2027-01-01T00:17:04.359Z",
+          "status": "unchanged"
         }
       }
     }
@@ -50,9 +54,9 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 80,
+    "log": 0,
     "usage": 0,
-    "kept": 401,
+    "kept": 481,
     "none": 7
   },
   "pull_facts": {
@@ -80,13 +84,13 @@
     "bbm_checked_at": "2026-12-31T20:50:12.000Z",
     "nba_edition": null,
     "last_read": {
-      "read_at": "2027-01-01T00:14:47.865Z",
-      "status": "pulled"
+      "read_at": "2027-01-01T00:17:04.359Z",
+      "status": "unchanged"
     }
   },
   "season_tables": {
-    "league-dk-2027": "2027-01-01T00:15:01.553Z",
-    "league-2027": "2027-01-01T00:15:01.553Z",
+    "league-dk-2027": "2027-01-01T00:17:17.566Z",
+    "league-2027": "2027-01-01T00:17:17.566Z",
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
