@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2027-01-01T00:49:43.544Z",
-  "sourceCommit": "df6f4a29ac593fd811e8f48c687701f53e814d4c",
+  "publishedAt": "2027-01-01T01:06:43.973Z",
+  "sourceCommit": "55d342f740aa6766d36595a6ab53161779a9b2e0",
   "latest": {
     "slate": "2026-12-31-main",
     "players": 139,
@@ -10,30 +10,30 @@
     {
       "slate": "2026-12-31-late",
       "players": 105,
-      "pulled_at": "2026-12-31T19:14:47-05:00",
+      "pulled_at": "2026-12-31T19:50:30-05:00",
       "pull_facts": {
         "last_check": {
-          "checked_at": "2027-01-01T00:01:51.646Z",
+          "checked_at": "2027-01-01T00:50:37.984Z",
           "result": "pulled",
           "slate": "2026-12-31-late",
-          "board_updated": "Thu, Dec 31, 5:56 PM CT"
+          "board_updated": "Thu, Dec 31, 6:50 PM CT"
         },
         "public_reads": {
           "espn_lines": {
-            "ok_ms": 1798762624000,
+            "ok_ms": 1798764630000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           },
           "espn_injuries": {
-            "ok_ms": 1798762624000,
+            "ok_ms": 1798764630000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           }
         },
         "slate": "2026-12-31-late",
-        "bbm_checked_at": "2027-01-01T00:42:18.000Z",
+        "bbm_checked_at": "2027-01-01T00:55:19.000Z",
         "nba_edition": {
           "label": "7:15 PM",
           "published_at": "2027-01-01T00:15:04.000Z",
@@ -54,17 +54,17 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 0,
+    "log": 137,
     "usage": 3,
-    "kept": 478,
+    "kept": 341,
     "none": 7
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2027-01-01T00:01:51.646Z",
+      "checked_at": "2027-01-01T00:50:37.984Z",
       "result": "pulled",
       "slate": "2026-12-31-late",
-      "board_updated": "Thu, Dec 31, 5:56 PM CT"
+      "board_updated": "Thu, Dec 31, 6:50 PM CT"
     },
     "public_reads": {
       "espn_lines": {
