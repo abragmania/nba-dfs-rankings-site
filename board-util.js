@@ -1,8 +1,8 @@
 // Small helpers shared by the board page and the optimizer panel.
-import { isKnownTeam } from "./teams.js?v=7c2b0eddae84";
-import { isQD, questionNow } from "./cash-rank.js?v=7c2b0eddae84";
-import { oddsLabel, oddsHover } from "./q-odds.js?v=7c2b0eddae84";
-import { doubtfulNow } from "./figures.js?v=7c2b0eddae84";
+import { isKnownTeam } from "./teams.js?v=05241f6dd694";
+import { isQD, questionNow } from "./cash-rank.js?v=05241f6dd694";
+import { oddsLabel, oddsHover } from "./q-odds.js?v=05241f6dd694";
+import { doubtfulNow } from "./figures.js?v=05241f6dd694";
 
 /** G71: real pixels in one design pixel (1/16 rem): 1 at a 16px root (1920 wide), 1.333 at 2560. For the few JS offsets and limits written in design pixels; 1 outside a browser. */
 export const remScale = () =>
@@ -349,7 +349,18 @@ export const restDot = (p) =>
 /** A man's status badge as the board shows it: his own call, else the news-aware word when the console's mark carries one (inj: { word, note }), else Out when our minutes engine has him not playing (our own
  *  feeds; TwoGun's status is never shown, Adam 11-19), then his MR chip (mrChip). The Player list row, the
  *  lineup rows and the card share it. */
+let marksOf = null;
+/** The page gives the badge its own way to a man's board mark (board-marks.js of), once (board.js): a screen that hands statusBadge no news ruling gets the board's, so every screen shows the same tag and
+ *  none can leave the news out (Adam 12:04 PM 01-01: everything reads from the app). */
+export const setBadgeMarks = (of) => {
+  marksOf = of;
+};
 export const statusBadge = (p, inj = null, settled = false) => {
+  if (inj == null && !settled && marksOf && p?.dk_id != null) {
+    const m = marksOf(p.dk_id);
+    inj = m?.inj ?? null;
+    settled = Boolean(m?.settled);
+  }
   // One Q for a Questionable from either source (cash-rank.js questionNow), unless his news word is another status (Out, Doubtful win) or a confirmed start settled the tag.
   const other = Boolean(p?.his) || Boolean(inj?.word && !isQD(inj.word)),
     q = other

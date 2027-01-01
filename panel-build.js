@@ -1,16 +1,16 @@
 // The optimizer panel's Build: the ready check, the build, the end notice and the late-swap build, moved out of panel.js.
-import { lsBuild } from "./lateswap-run.js?v=7c2b0eddae84";
-import { readSettings, logicRefusal } from "./settings-panel.js?v=7c2b0eddae84";
-import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js?v=7c2b0eddae84";
-import { limitsRefusal, sentLimits } from "./row-limits.js?v=7c2b0eddae84";
-import { freshOpt, optRefusal } from "./opt-store.js?v=7c2b0eddae84";
-import { frozenMen } from "./lineups-list.js?v=7c2b0eddae84";
-import { keepBuild, markOld } from "./lineups-panel.js?v=7c2b0eddae84";
-import { newBuild } from "./recent-builds.js?v=7c2b0eddae84";
-import { markSeen } from "./new-lineups.js?v=7c2b0eddae84";
-import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js?v=7c2b0eddae84";
-import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js?v=7c2b0eddae84";
-import { postBuild, render, own, liveOf, limOf, markBad, logicOf } from "./panel.js?v=7c2b0eddae84";
+import { lsBuild } from "./lateswap-run.js?v=05241f6dd694";
+import { readSettings, logicRefusal } from "./settings-panel.js?v=05241f6dd694";
+import { retryWork, buildHand, workUnreadableWhy, NOT_LOADED } from "./work-panel.js?v=05241f6dd694";
+import { limitsRefusal, sentLimits } from "./row-limits.js?v=05241f6dd694";
+import { freshOpt, optRefusal } from "./opt-store.js?v=05241f6dd694";
+import { frozenMen } from "./lineups-list.js?v=05241f6dd694";
+import { keepBuild, markOld } from "./lineups-panel.js?v=05241f6dd694";
+import { newBuild } from "./recent-builds.js?v=05241f6dd694";
+import { markSeen } from "./new-lineups.js?v=05241f6dd694";
+import { keysOf, figuresDiffer, rowsIn } from "./build-stamps.js?v=05241f6dd694";
+import { watchBuild, endWatch, showWait, waitToBuild } from "./build-progress.js?v=05241f6dd694";
+import { postBuild, render, own, liveOf, limOf, markBad, logicOf } from "./panel.js?v=05241f6dd694";
 
 const NOT_REACHED = "your change has not reached the board yet.";
 

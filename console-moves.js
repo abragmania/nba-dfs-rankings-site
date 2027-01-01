@@ -1,5 +1,5 @@
 // The console's moves on his work: history and ripple, saving, pins, roles, who is out, hand-outs. Each takes the console's shared state `c`.
-import { keyOf, adjText } from "./console-engine.js?v=7c2b0eddae84";
+import { keyOf, adjText } from "./console-engine.js?v=05241f6dd694";
 import {
   calc,
   canonRecord,
@@ -13,19 +13,19 @@ import {
   rolesText,
   sgn,
   textSig,
-} from "./console-model.js?v=7c2b0eddae84";
-import { createUnsaved, inGroups } from "./leave-saves.js?v=7c2b0eddae84";
-import { REPLAY_ROUNDS } from "./console-replay.js?v=7c2b0eddae84";
-import { FN, fmtv } from "./console-cmd.js?v=7c2b0eddae84";
-import { COLS } from "./console-render.js?v=7c2b0eddae84";
-import { PIN_MAX } from "./override-limits.js?v=7c2b0eddae84";
-import { EMPTY_RECORD } from "./figures.js?v=7c2b0eddae84";
-import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=7c2b0eddae84";
-import { addMove, dropMove } from "./depth-cols.js?v=7c2b0eddae84";
-import { layCharts } from "./depth-lay.js?v=7c2b0eddae84";
-import { sendAsk, sendTeams } from "./console-auto.js?v=7c2b0eddae84";
-import { teamStarted } from "./console-tipped.js?v=7c2b0eddae84";
-import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=7c2b0eddae84";
+} from "./console-model.js?v=05241f6dd694";
+import { createUnsaved, inGroups } from "./leave-saves.js?v=05241f6dd694";
+import { REPLAY_ROUNDS } from "./console-replay.js?v=05241f6dd694";
+import { FN, fmtv } from "./console-cmd.js?v=05241f6dd694";
+import { COLS } from "./console-render.js?v=05241f6dd694";
+import { PIN_MAX } from "./override-limits.js?v=05241f6dd694";
+import { EMPTY_RECORD } from "./figures.js?v=05241f6dd694";
+import { alignNews, endNewsOuts, marksOf } from "./console-marks.js?v=05241f6dd694";
+import { addMove, dropMove } from "./depth-cols.js?v=05241f6dd694";
+import { layCharts } from "./depth-lay.js?v=05241f6dd694";
+import { sendAsk, sendTeams } from "./console-auto.js?v=05241f6dd694";
+import { teamStarted } from "./console-tipped.js?v=05241f6dd694";
+import { toggleOut, setRole, clearStanding } from "./console-edits.js?v=05241f6dd694";
 export {
   setNews,
   undoNews,
@@ -49,7 +49,7 @@ export {
   saveCombo,
   clearCombo,
   comboUsageGains,
-} from "./console-edits.js?v=7c2b0eddae84";
+} from "./console-edits.js?v=05241f6dd694";
 
 const THR = { m: 0.05, u: 0.05, d: 0.004, p: 0.05 };
 const EMPTY_RECORD_TEXT = JSON.stringify(EMPTY_RECORD());

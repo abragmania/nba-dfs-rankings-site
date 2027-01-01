@@ -7,7 +7,7 @@
 // The current slate: the newest slate name, from the manifest's lines and the slate folders, that has a slate.json. Names sort as strings, which is by
 // date and then by slate key, so a day's main slate comes before its late one ("2026-12-01-main" after "2026-12-01-late") and stays the current one all night. A day
 // with a late slate built too offers both, main first: the app adds the late one in its own route (server.js menuSlates), the site's bake by siteScope below.
-import { LATE_KEY, activeSlate, isMainSlate } from "./slate-times.js?v=7c2b0eddae84";
+import { LATE_KEY, activeSlate, isMainSlate } from "./slate-times.js?v=05241f6dd694";
 
 const SLATE = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+$/;
 const named = (lines) =>
