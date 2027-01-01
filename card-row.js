@@ -3,9 +3,9 @@
 // own roster-card row (wkRowHtml: Salary, Proj, Value, Own under a header row) and its own totals layout, over the same capLine.
 // A card row is the slot (boxed, first at the left, every path), the team logo, the name (it opens the player card), the injury letter, then Sal, Proj, Own.
 // A missing figure is the board's dash with a reason, never zero (RULES R1). Pure: no DOM, tested in node.
-import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=42e9ee19e109";
-import { SALARY_CAP } from "./slots.js?v=42e9ee19e109";
-import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=42e9ee19e109";
+import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=7c2b0eddae84";
+import { SALARY_CAP } from "./slots.js?v=7c2b0eddae84";
+import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=7c2b0eddae84";
 /** A man's Value as the Player list shows it: his row's value, else projection per $1,000 (figures.js valuePer1k, the one copy). */
 const valueOf = (p) => (typeof p.value === "number" ? p.value : valuePer1k(p.projection, p.salary));
 
@@ -124,7 +124,7 @@ function wkName(p) {
  * Value, Own in columns the header row above the slots names, the control cell last. An open seat is the slot and "Empty" only.
  * Same params as cardRowHtml; `when(tip)` writes the tip time. A missing figure is the dash with its reason (RULES R1).
  */
-function wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when }) {
+function wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when, mark = null }) {
   const row = (extra, style, body) =>
     `<div class="crow wkr${cls ? ` ${cls}` : ""}${extra}"${attrs}${style}><span class="sl">${esc(slot)}</span>${body}</div>`;
   if (p === undefined) return row(" empty", "", `<div class="sn"><b>${esc(emptyLabel)}</b></div>`);
@@ -146,7 +146,7 @@ function wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel,
   return row(
     `${colourOf ? " tm" : ""}${out ? " isout" : ""}`,
     teamAttr(p.team, colourOf),
-    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${wkName(p)}${out ? OUT_TAG : ""}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}<span class="inj1">${statusBadge(p)}</span></div><small><span class="inj2">${statusBadge(p)}</span>${esc(p.team)} ${matchup} · ${tip}${note ? ` · ${esc(note)}` : ""}</small></div>` +
+    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${wkName(p)}${out ? OUT_TAG : ""}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}<span class="inj1">${statusBadge(p, mark?.inj, mark?.settled)}</span></div><small><span class="inj2">${statusBadge(p)}</span>${esc(p.team)} ${matchup} · ${tip}${note ? ` · ${esc(note)}` : ""}</small></div>` +
       f("ss", p.salary == null ? null : money(p.salary), "no salary in this slate file") +
       f("sp", p.projection == null ? null : p.projection.toFixed(1), "no projection in this pull") +
       f("sv", p.value == null ? null : p.value.toFixed(2), "no value in this pull") +
@@ -197,10 +197,11 @@ export function cardRowHtml({
   stamp = "",
   out = false,
   dot = "",
+  mark = null, // his board mark (board-marks.js of): its news ruling gives a man Questionable in the news alone his Q here too (Adam 11:49 AM 01-01)
   noteOnly = false, // the second line holds the note alone (Late Optimize's slots: beside the matchup its words were cut; the row's title has the matchup)
   fit = false, // his whole name where the row has room, else "V. Wembanyama" (fit-names.js, run over the drawn panel)
 }) {
-  if (wk) return wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when });
+  if (wk) return wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel, when, mark });
   if (out && p && !p.stale) cls = `${cls}${cls ? " " : ""}isout`;
   // lead "logo" (the Lineups tab's cards): the same boxed slot first, then the logo; the compact grid and hidden position/matchup are lineups.css.
   const logoLead = lead === "logo";
@@ -225,7 +226,7 @@ export function cardRowHtml({
   return row(
     colourOf ? " tm" : "",
     teamAttr(p.team, colourOf),
-    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, "", shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name), null, fit)}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${out ? "" : logoLead ? statusBadge(p).replace(/>Q\/[QPD] /, ">Q ") : statusBadge(p)}${chip}${stamp}</div><small>${noteOnly ? esc(note) : `${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}`}</small></div>${ctlCell}` +
+    `${logo(p.team, "sm")}<div class="sn"><div class="sn1">${logoLead ? nameLink(p, "", shortName(p.name), cardName(p.name)) : nameLink(p, "", shortName(p.name), null, fit)}${out ? OUT_TAG : ""}${dot}${restDot(p)}${p.positions?.length ? `<span class="pos">${esc(p.positions.join("/"))}</span>` : ""}${out ? "" : logoLead ? statusBadge(p, mark?.inj, mark?.settled).replace(/>Q\/[QPD] /, ">Q ") : statusBadge(p, mark?.inj, mark?.settled)}${chip}${stamp}</div><small>${noteOnly ? esc(note) : `${esc(p.team)} ${matchup}${note ? ` · ${esc(note)}` : ""}`}</small></div>${ctlCell}` +
       fig("ss", "Sal", p.salary == null ? dash("no salary in this slate file") : money(p.salary)) +
       fig("sp", "Proj", p.projection == null ? dash("no projection in this pull") : p.projection.toFixed(1)) +
       (logoLead ? fig("sv", "Val", valueOf(p) == null ? dash("no value in this pull") : valueOf(p).toFixed(2)) : "") + // the Lineups card's Value (Adam 2:13 PM 12-04): shown on the phone and iPad only (phone.css), same figure and form as the Player list's Val

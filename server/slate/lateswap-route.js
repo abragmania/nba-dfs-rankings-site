@@ -18,23 +18,23 @@
 // screen is behind (a pull or an action came in), so { stale: true, model } comes back and no file is made.
 // Writes go through openSlate (origin and JSON content type) and the slate and saved files are read only after the body has arrived, so
 // overlapping POSTs each apply onto the other's saved result. Every answer carries ms, the time the server spent on it.
-import { refuseCrossSiteRead } from "../lib/origin.js?v=42e9ee19e109";
-import { error } from "../../site/shim/log.js?v=42e9ee19e109";
-import { throwIfCodeFault } from "../lib/bad-input.js?v=42e9ee19e109"; // a kept upload that cannot be read is logged and shown blank; a fault in our code is thrown (lib/bad-input.js)
-import { SLATE_NAME, readSlate, readPicks } from "./store.js?v=42e9ee19e109";
-import { hisProblem } from "./out-pool.js?v=42e9ee19e109";
-import { readSaved, writeSaved, saveUpload, saveExport, listUploads, readUpload } from "./lateswap-store.js?v=42e9ee19e109";
-import { readSpotsShown, applySpots, writeSpots } from "./spots.js?v=42e9ee19e109";
-import { BOOT, heldSpots, landing, mergeNotes, nextRevision, otherSlateWords, slateNow } from "./lateswap-shared.js?v=42e9ee19e109";
-import { entriesPage, entriesProgress } from "./entries-route.js?v=42e9ee19e109";
-import { applyOp, uploadText, syncSpots, exportFile } from "../lateswap/screen-ops.js?v=42e9ee19e109";
-import { noteExport } from "../lateswap/confirm-upload.js?v=42e9ee19e109";
-import { buildModel } from "../lateswap/screen-model.js?v=42e9ee19e109";
-import { readEntries } from "../lateswap/entries-csv.js?v=42e9ee19e109";
-import { suggestShell } from "../lateswap/shell.js?v=42e9ee19e109";
-import { topStamps } from "../../board-util.js?v=42e9ee19e109";
-import { figureAsOf } from "../../card.js?v=42e9ee19e109";
-import { readNoKind, LATE } from "../lineup/no-list.js?v=42e9ee19e109";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=7c2b0eddae84";
+import { error } from "../../site/shim/log.js?v=7c2b0eddae84";
+import { throwIfCodeFault } from "../lib/bad-input.js?v=7c2b0eddae84"; // a kept upload that cannot be read is logged and shown blank; a fault in our code is thrown (lib/bad-input.js)
+import { SLATE_NAME, readSlate, readPicks } from "./store.js?v=7c2b0eddae84";
+import { hisProblem } from "./out-pool.js?v=7c2b0eddae84";
+import { readSaved, writeSaved, saveUpload, saveExport, listUploads, readUpload } from "./lateswap-store.js?v=7c2b0eddae84";
+import { readSpotsShown, applySpots, writeSpots } from "./spots.js?v=7c2b0eddae84";
+import { BOOT, heldSpots, landing, mergeNotes, nextRevision, otherSlateWords, slateNow } from "./lateswap-shared.js?v=7c2b0eddae84";
+import { entriesPage, entriesProgress } from "./entries-route.js?v=7c2b0eddae84";
+import { applyOp, uploadText, syncSpots, exportFile } from "../lateswap/screen-ops.js?v=7c2b0eddae84";
+import { noteExport } from "../lateswap/confirm-upload.js?v=7c2b0eddae84";
+import { buildModel } from "../lateswap/screen-model.js?v=7c2b0eddae84";
+import { readEntries } from "../lateswap/entries-csv.js?v=7c2b0eddae84";
+import { suggestShell } from "../lateswap/shell.js?v=7c2b0eddae84";
+import { topStamps } from "../../board-util.js?v=7c2b0eddae84";
+import { figureAsOf } from "../../card.js?v=7c2b0eddae84";
+import { readNoKind, LATE } from "../lineup/no-list.js?v=7c2b0eddae84";
 
 export const MAX_UPLOAD = 4 * 1024 * 1024; // an entries file is about 50 KB; the cap is a guard
 
