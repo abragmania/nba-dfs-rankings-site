@@ -3,12 +3,12 @@
 // scope, { spot, entryIds, status: "changed" | "unchanged" | "flagged" | "confirm", reason, amber, moves, proven, notes, duplicate, alert }. amber means no legal
 // fill came back, a lineup assigned to the spot disagrees with a started man (his exact slot always wins), or the spot is blocked: its
 // entries disagree on a started man, or one holds a man or slot that cannot be read. A flagged spot is left as it was. error (a sentence) means the action could not start and nothing changed.
-import { SLOTS } from "../../slots.js?v=3fe2aa63f6dc";
-import { MAX_SPOTS } from "../../spot-name.js?v=3fe2aa63f6dc";
-import { leftOut } from "../../lateswap.js?v=3fe2aa63f6dc";
-import { optimize } from "../lineup/optimize.js?v=3fe2aa63f6dc";
-import { readExposure, countLimits } from "../lineup/exposure.js?v=3fe2aa63f6dc";
-import { lineupOf, spotEntries, spotNames, sameLineup, cleanName, unusableIn, modeFromName } from "./maps.js?v=3fe2aa63f6dc";
+import { SLOTS } from "../../slots.js?v=d8db73e6cdb0";
+import { MAX_SPOTS } from "../../spot-name.js?v=d8db73e6cdb0";
+import { leftOut } from "../../lateswap.js?v=d8db73e6cdb0";
+import { optimize } from "../lineup/optimize.js?v=d8db73e6cdb0";
+import { readExposure, countLimits } from "../lineup/exposure.js?v=d8db73e6cdb0";
+import { lineupOf, spotEntries, spotNames, sameLineup, cleanName, unusableIn, modeFromName } from "./maps.js?v=d8db73e6cdb0";
 import {
   contextFor,
   nameOf,
@@ -23,10 +23,10 @@ import {
   movesBetween,
   outAlert,
   isBoardOut,
-} from "./entry-state.js?v=3fe2aa63f6dc";
-import { LS_MODES, excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js?v=3fe2aa63f6dc";
-import { inMode } from "../../mode-rows.js?v=3fe2aa63f6dc";
-import { boostOf } from "../../recent-builds.js?v=3fe2aa63f6dc";
+} from "./entry-state.js?v=d8db73e6cdb0";
+import { LS_MODES, excludedOk, excludedFor, spotModeOf, manFor, marksGap } from "./board-excludes.js?v=d8db73e6cdb0";
+import { inMode } from "../../mode-rows.js?v=d8db73e6cdb0";
+import { boostOf } from "../../recent-builds.js?v=d8db73e6cdb0";
 
 export const refused = (state, error) => ({ state, outcomes: [], error });
 const idsOf = (state, spot) => spotEntries(state, spot).map((e) => e.entryId);
