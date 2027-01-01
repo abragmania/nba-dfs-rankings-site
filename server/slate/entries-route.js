@@ -11,12 +11,12 @@
 // with confirmOut: true and confirmMen (their ids) goes ahead. The other parts an op adds are listed in the design note (handoff/).
 // Lineups roll in the optimizer's worker, one run for each slate, while the server goes on answering. What a run finished is put on the saved
 // file as it is when the run ends or is stopped (lateswap/draft.js landRolls), so nothing he did meanwhile is written over.
-import { error } from "../../site/shim/log.js?v=c70078625166";
-import { openLook, withLook } from "../lib/file-looks.js?v=c70078625166";
-import { topStamps } from "../../board-util.js?v=c70078625166";
-import { figureAsOf } from "../../card.js?v=c70078625166";
-import { OPTIMIZE_CEILING_MS, runInWorker } from "../lineup/build-run.js?v=c70078625166";
-import { readNoKind, LATE } from "../lineup/no-list.js?v=c70078625166";
+import { error } from "../../site/shim/log.js?v=3fe2aa63f6dc";
+import { openLook, withLook } from "../lib/file-looks.js?v=3fe2aa63f6dc";
+import { topStamps } from "../../board-util.js?v=3fe2aa63f6dc";
+import { figureAsOf } from "../../card.js?v=3fe2aa63f6dc";
+import { OPTIMIZE_CEILING_MS, runInWorker } from "../lineup/build-run.js?v=3fe2aa63f6dc";
+import { readNoKind, LATE } from "../lineup/no-list.js?v=3fe2aa63f6dc";
 import {
   confirmDraft,
   discardDraft,
@@ -26,8 +26,8 @@ import {
   setMan,
   showVersion,
   startDraft,
-} from "../lateswap/draft.js?v=c70078625166";
-import { entriesModel } from "../lateswap/entries-model.js?v=c70078625166";
+} from "../lateswap/draft.js?v=3fe2aa63f6dc";
+import { entriesModel } from "../lateswap/entries-model.js?v=3fe2aa63f6dc";
 import {
   SHARED_OPS,
   download,
@@ -41,18 +41,18 @@ import {
   splitApart,
   swapNames,
   wentThrough,
-} from "../lateswap/entries-ops.js?v=c70078625166";
-import { answerInWords, pageWords } from "../lateswap/entries-words.js?v=c70078625166";
-import { spotNames } from "../lateswap/maps.js?v=c70078625166";
-import { rollBoard, syncSpots } from "../lateswap/screen-ops.js?v=c70078625166";
-import { readSaved, writeSaved, saveExport, saveUpload } from "./lateswap-store.js?v=c70078625166";
-import { placeLineups } from "./entries-places.js?v=c70078625166";
-import { BOOT, heldOf, landing, mergeNotes, nextRevision, otherSlateWords, slateNow } from "./lateswap-shared.js?v=c70078625166";
-import { hisProblem } from "./out-pool.js?v=c70078625166";
-import { applySpots, readSpotsShown, writeSpots } from "./spots.js?v=c70078625166";
-import { readLineups, readPicks, readSlate } from "./store.js?v=c70078625166";
+} from "../lateswap/entries-ops.js?v=3fe2aa63f6dc";
+import { answerInWords, pageWords } from "../lateswap/entries-words.js?v=3fe2aa63f6dc";
+import { spotNames } from "../lateswap/maps.js?v=3fe2aa63f6dc";
+import { rollBoard, syncSpots } from "../lateswap/screen-ops.js?v=3fe2aa63f6dc";
+import { readSaved, writeSaved, saveExport, saveUpload } from "./lateswap-store.js?v=3fe2aa63f6dc";
+import { placeLineups } from "./entries-places.js?v=3fe2aa63f6dc";
+import { BOOT, heldOf, landing, mergeNotes, nextRevision, otherSlateWords, slateNow } from "./lateswap-shared.js?v=3fe2aa63f6dc";
+import { hisProblem } from "./out-pool.js?v=3fe2aa63f6dc";
+import { applySpots, readSpotsShown, writeSpots } from "./spots.js?v=3fe2aa63f6dc";
+import { readLineups, readPicks, readSlate } from "./store.js?v=3fe2aa63f6dc";
 
-const DRAFT_URL = new URL("../lateswap/draft.js?v=c70078625166", import.meta.url).href;
+const DRAFT_URL = new URL("../lateswap/draft.js?v=3fe2aa63f6dc", import.meta.url).href;
 const ROLLS = ["rollAll", "rollOne", "choices"];
 const DRAFT_CHANGES = ["draftStart", "draftShow", "draftPick", "draftMan", "confirm", ...ROLLS];
 const NEEDS_LINEUPS = ["putLineup", "fillInOrder", "savedFor", "syncConfirm"];

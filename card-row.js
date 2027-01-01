@@ -3,9 +3,9 @@
 // own roster-card row (wkRowHtml: Salary, Proj, Value, Own under a header row) and its own totals layout, over the same capLine.
 // A card row is the slot (boxed, first at the left, every path), the team logo, the name (it opens the player card), the injury letter, then Sal, Proj, Own.
 // A missing figure is the board's dash with a reason, never zero (RULES R1). Pure: no DOM, tested in node.
-import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=c70078625166";
-import { SALARY_CAP } from "./slots.js?v=c70078625166";
-import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=c70078625166";
+import { esc, money, dec1, logo, statusBadge, restDot } from "./board-util.js?v=3fe2aa63f6dc";
+import { SALARY_CAP } from "./slots.js?v=3fe2aa63f6dc";
+import { outFor, OUT_WHY, UNKNOWN_WHY, valuePer1k } from "./figures.js?v=3fe2aa63f6dc";
 /** A man's Value as the Player list shows it: his row's value, else projection per $1,000 (figures.js valuePer1k, the one copy). */
 const valueOf = (p) => (typeof p.value === "number" ? p.value : valuePer1k(p.projection, p.salary));
 
@@ -141,7 +141,9 @@ function wkRowHtml({ slot, p, dash, colourOf, cls, attrs, ctl, note, emptyLabel,
   }
   const matchup = p.oppText ? esc(p.oppText) : dash("no opponent in this slate file");
   const t = p.tip ? (when ? when(p.tip) : p.tip) : null;
-  const tip = t ? esc(t) : dash("no tip time in this slate file");
+  const tip = t
+    ? esc(t).replace(/ [AP]M ET$/, '<span class="tz">$&</span>') // a short seat hides it, so the time itself is never cut (optimizer-panel.css)
+    : dash("no tip time in this slate file");
   const out = isOutNow(p); // the working lineup holds his live row: Out now is read off it (Adam 8:01 PM 12-02)
   return row(
     `${colourOf ? " tm" : ""}${out ? " isout" : ""}`,

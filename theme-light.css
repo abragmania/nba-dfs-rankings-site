@@ -1,8 +1,8 @@
 /* The light look (optimizer standard D11, theme.js). board.css is written for dark: the shared colours change here, and the colours it spells out as dark-only tints are overridden below. */
-body.light{--bg:#f4f4f1;--p:#ffffff;--p2:#ecece8;--ln:#c9c9c2;--tx:#17171a;--mu:#55555c;--dim:#66666d;--am:#9a5b00;--gr:#0d7a44;--rd:#c21f30;--bl:#1f5fbf;--or:#b85c00;--mrc:#a21caf;background-color:var(--bg);background-image:none;color:var(--tx)}
+body.light{--bg:#ecece7;--p:#ffffff;--p2:#ecece8;--ln:#c4c4bc;--tx:#17171a;--mu:#55555c;--dim:#66666d;--am:#9a5b00;--gr:#0d7a44;--rd:#c21f30;--bl:#1f5fbf;--or:#b85c00;--mrc:#a21caf;background-color:var(--bg);background-image:none;color:var(--tx)}
 html:has(body.light){scrollbar-color:#a8a8a0 transparent}
 body.light .opt .slot.pick:hover{background-color:#0000000a}
-body.light td{border-bottom-color:#e3e3dd}
+body.light td{border-bottom-color:#dcdcd4}
 body.light tbody tr:hover td{background:#00000008}
 body.light tr.team:hover td{background:color-mix(in srgb,var(--t1) 10%,transparent)}
 body.light tr.inl td{background-color:#9a5b0012}
@@ -68,3 +68,10 @@ body.light .opt .lu:not(.wk) .crow.tm,body.light .opt .crow.lres.tm{background-i
 body.light .lu.wk .wkr.empty::before{background:#00000008}
 /* The "you can type here" box (board.css) is lighter on the light page, where the muted ink is darker. */
 body.light #tbody .cedit:not(.ctyped):not(.min-typed),body.light #tbody td.own .v.ov-own:not(.ov-typed){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mu) 16%,transparent)}
+/* A little depth, so the light theme is not flat (Adam 3:59 PM 01-01): a deeper page under white panels that cast a soft shadow, a faint band on every other player row, a stronger team-colour edge on each row and a firmer header band. */
+body.light .tbl{box-shadow:0 1px 2px #0000000f,0 6px 18px -6px #00000024}
+body.light aside.opt{box-shadow:inset 0 0.125rem 0 var(--am),0 1px 2px #0000000f,0 6px 18px -6px #00000024}
+body.light .game{background-color:#fff;box-shadow:0 1px 2px #0000000f,0 4px 12px -6px #0000001f}
+body.light #thead th{background-color:#e6e6e0}
+body.light tr.team{background:linear-gradient(90deg,color-mix(in srgb,var(--t1) 11%,transparent) 0,color-mix(in srgb,var(--t1) 3%,transparent) 9rem,transparent 22rem)}
+body.light #tbody tr.team:nth-child(even):not(.locked){background:linear-gradient(#0000000a,#0000000a),linear-gradient(90deg,color-mix(in srgb,var(--t1) 11%,transparent) 0,color-mix(in srgb,var(--t1) 3%,transparent) 9rem,transparent 22rem)}
