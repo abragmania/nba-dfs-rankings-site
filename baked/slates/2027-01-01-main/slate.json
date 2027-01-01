@@ -52,7 +52,7 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 143 men in the pool, 31 on the out list",
     "game_lines": "ESPN for 5 of 5 games",
-    "public_read": "raw/2027-01-01T125730-0500/public/2027-01-01T125730-0500",
+    "public_read": "raw/2027-01-01T125730-0500/public/2027-01-01T130027-0500",
     "fallback": null,
     "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (143 men, 5 games). Game lines: ESPN for 5 of 5 games. DraftKings is not read (Adam's order of 12-03)."
   },
