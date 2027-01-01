@@ -1,10 +1,10 @@
 {
-  "publishedAt": "2027-01-01T18:15:34.493Z",
-  "sourceCommit": "b2dc4f1776176333e22934b6c18f64ff0fa906a6",
+  "publishedAt": "2027-01-01T18:30:33.132Z",
+  "sourceCommit": "09d72884c11a886ad1e677feada1698552b56afe",
   "latest": {
     "slate": "2027-01-01-main",
     "players": 174,
-    "pulled_at": "2027-01-01T12:57:30-05:00"
+    "pulled_at": "2027-01-01T13:16:05-05:00"
   },
   "slates": [
     "2027-01-01-main"
@@ -14,37 +14,37 @@
   "files_missing": [],
   "cards": {
     "log": 0,
-    "usage": 9,
-    "kept": 337,
+    "usage": 0,
+    "kept": 346,
     "none": 2
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2027-01-01T18:00:33.701Z",
-      "result": "unchanged",
+      "checked_at": "2027-01-01T18:16:15.051Z",
+      "result": "pulled",
       "slate": "2027-01-01-main",
-      "board_updated": "Fri, Jan 1, 11:47 AM CT"
+      "board_updated": "Fri, Jan 1, 12:08 PM CT"
     },
     "public_reads": {
       "espn_lines": {
-        "ok_ms": 1798826427000,
+        "ok_ms": 1798827365000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       },
       "espn_injuries": {
-        "ok_ms": 1798826427000,
+        "ok_ms": 1798827365000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       }
     },
     "slate": "2027-01-01-main",
-    "bbm_checked_at": "2027-01-01T18:15:15.000Z",
+    "bbm_checked_at": "2027-01-01T18:30:16.000Z",
     "nba_edition": {
-      "label": "1:00 PM",
-      "published_at": "2027-01-01T18:00:04.000Z",
-      "seen_at": "2027-01-01T18:00:27.000Z"
+      "label": "1:15 PM",
+      "published_at": "2027-01-01T18:15:04.000Z",
+      "seen_at": "2027-01-01T18:16:05.000Z"
     },
     "last_read": {
       "read_at": "2027-01-01T00:17:04.359Z",
