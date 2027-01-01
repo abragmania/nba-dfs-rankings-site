@@ -24,7 +24,7 @@
     "final_pre_lock": "pull.json final_pre_lock",
     "game": "board_row.json games[].game",
     "tip": "board_row.json games[].tip",
-    "line": "ESPN scoreboard odds (raw/2026-12-31T202052-0500/public/2026-12-31T202052-0500/espn_scoreboard.json; tipped games from the newest read before their tip: LAL@NOP raw/2026-12-31T195030-0500/public/2026-12-31T195030-0500, MIA@OKC raw/2026-12-31T195030-0500/public/2026-12-31T195030-0500): overUnder and pointSpread.home.close.line",
+    "line": "ESPN scoreboard odds (raw/2026-12-31T202052-0500/public/2026-12-31T205022-0500/espn_scoreboard.json; tipped games from the newest read before their tip: LAL@NOP raw/2026-12-31T195030-0500/public/2026-12-31T195030-0500, MIA@OKC raw/2026-12-31T195030-0500/public/2026-12-31T195030-0500): overUnder and pointSpread.home.close.line",
     "favourite": "worked out from ESPN's home spread",
     "spread": "worked out from ESPN's home spread",
     "total": "ESPN scoreboard odds overUnder",
@@ -52,14 +52,14 @@
     "on_report_but_playing": "board_row.json players[].status of the men on the board",
     "slate_list": "TwoGun's board (board_row.json): 83 men in the pool, 22 on the out list",
     "game_lines": "ESPN for 3 of 3 games",
-    "public_read": "raw/2026-12-31T202052-0500/public/2026-12-31T202052-0500",
+    "public_read": "raw/2026-12-31T202052-0500/public/2026-12-31T205022-0500",
     "fallback": null,
     "public_note": "Men, ids, salaries, positions, games and tips: TwoGun's board (83 men, 3 games). Game lines: ESPN for 3 of 3 games. Games at or past their tip keep ESPN's pre-game line from the newest read before their tip: LAL@NOP, MIA@OKC from raw/2026-12-31T195030-0500/public/2026-12-31T195030-0500. DraftKings is not read (Adam's order of 12-03)."
   },
   "games": [
     {"game":"LAL@NOP","away":"LAL","home":"NOP","tip":"Thu, Dec 31, 7:00 PM CT","line":"LAL −11.5, total 225.5","favourite":"LAL","spread":-11.5,"total":225.5,"implied":{"LAL":118.5,"NOP":107},"line_source":"espn","twogun":{"line":"LAL −11.5, total 226.5","favourite":"LAL","spread":-11.5,"total":226.5,"implied":{"LAL":119,"NOP":107.5}}},
     {"game":"MIA@OKC","away":"MIA","home":"OKC","tip":"Thu, Dec 31, 7:00 PM CT","line":"OKC −2.5, total 225.5","favourite":"OKC","spread":-2.5,"total":225.5,"implied":{"MIA":111.5,"OKC":114},"line_source":"espn","twogun":{"line":"OKC −2.5, total 225.5","favourite":"OKC","spread":-2.5,"total":225.5,"implied":{"MIA":111.5,"OKC":114}}},
-    {"game":"NYK@PHX","away":"NYK","home":"PHX","tip":"Thu, Dec 31, 8:00 PM CT","line":"NYK −1.5, total 214.5","favourite":"NYK","spread":-1.5,"total":214.5,"implied":{"NYK":108,"PHX":106.5},"line_source":"espn","twogun":{"line":"NYK −1.5, total 214.5","favourite":"NYK","spread":-1.5,"total":214.5,"implied":{"NYK":108,"PHX":106.5}}}
+    {"game":"NYK@PHX","away":"NYK","home":"PHX","tip":"Thu, Dec 31, 8:00 PM CT","line":"NYK −1.5, total 215.5","favourite":"NYK","spread":-1.5,"total":215.5,"implied":{"NYK":108.5,"PHX":107},"line_source":"espn","twogun":{"line":"NYK −1.5, total 214.5","favourite":"NYK","spread":-1.5,"total":214.5,"implied":{"NYK":108,"PHX":106.5}}}
   ],
   "players": [
     {"dk_id":"45569404","name":"Luka Doncic","team":"LAL","opponent":"NOP","game":"LAL@NOP","positions":["PG"],"roster_positions":["PG","G","UTIL"],"tip":"Thu, Dec 31, 7:00 PM CT","salary":11600,"minutes":31.4,"projection":58.31,"ceiling":69.16,"value":5.03,"proj_own":27.9,"injury_status":null,"starter":true,"dd_pct":24.5,"td_pct":1.9,"no_history":null},
@@ -179,7 +179,8 @@
     "Cameron Carr (LAL $3K): Available — projected as playing"
   ],
   "conflicts": [
-    {"player":null,"field":"TwoGun differs: LAL@NOP total","values":{"ESPN":225.5,"board_row.json":226.5}}
+    {"player":null,"field":"TwoGun differs: LAL@NOP total","values":{"ESPN":225.5,"board_row.json":226.5}},
+    {"player":null,"field":"TwoGun differs: NYK@PHX total","values":{"ESPN":215.5,"board_row.json":214.5}}
   ],
   "missing": []
 }

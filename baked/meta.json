@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2027-01-01T01:42:43.501Z",
-  "sourceCommit": "eba5a0b6f340509e27cdfb20bee35de88c310e34",
+  "publishedAt": "2027-01-01T11:16:16.892Z",
+  "sourceCommit": "22ed9ac19ea972e43d921714ced434a262e6f336",
   "latest": {
     "slate": "2026-12-31-main",
     "players": 139,
@@ -13,27 +13,27 @@
       "pulled_at": "2026-12-31T20:20:52-05:00",
       "pull_facts": {
         "last_check": {
-          "checked_at": "2027-01-01T01:21:00.588Z",
-          "result": "pulled",
+          "checked_at": "2027-01-01T01:50:29.870Z",
+          "result": "unchanged",
           "slate": "2026-12-31-late",
           "board_updated": "Thu, Dec 31, 6:57 PM CT"
         },
         "public_reads": {
           "espn_lines": {
-            "ok_ms": 1798766452000,
+            "ok_ms": 1798768222000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           },
           "espn_injuries": {
-            "ok_ms": 1798766452000,
+            "ok_ms": 1798768222000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           }
         },
         "slate": "2026-12-31-late",
-        "bbm_checked_at": "2027-01-01T01:39:20.000Z",
+        "bbm_checked_at": "2027-01-01T01:50:22.000Z",
         "nba_edition": {
           "label": "7:15 PM",
           "published_at": "2027-01-01T00:15:04.000Z",
@@ -54,15 +54,15 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 0,
-    "usage": 3,
-    "kept": 478,
+    "log": 103,
+    "usage": 241,
+    "kept": 137,
     "none": 7
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2027-01-01T01:21:00.588Z",
-      "result": "pulled",
+      "checked_at": "2027-01-01T01:50:29.870Z",
+      "result": "unchanged",
       "slate": "2026-12-31-late",
       "board_updated": "Thu, Dec 31, 6:57 PM CT"
     },
@@ -83,9 +83,9 @@
     "slate": "2026-12-31-main",
     "bbm_checked_at": "2026-12-31T20:50:12.000Z",
     "nba_edition": {
-      "label": "8:15 PM",
-      "published_at": "2027-01-01T01:15:04.000Z",
-      "seen_at": "2027-01-01T01:20:52.000Z"
+      "label": "8:45 PM",
+      "published_at": "2027-01-01T01:45:04.000Z",
+      "seen_at": "2027-01-01T01:50:22.000Z"
     },
     "last_read": {
       "read_at": "2027-01-01T00:17:04.359Z",
@@ -93,8 +93,8 @@
     }
   },
   "season_tables": {
-    "league-dk-2027": "2026-12-31T21:01:24.328Z",
-    "league-2027": "2026-12-31T21:01:24.328Z",
+    "league-dk-2027": "2027-01-01T07:14:15.393Z",
+    "league-2027": "2027-01-01T07:14:15.393Z",
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
