@@ -2,9 +2,9 @@
 // reaches a file only with all 8 slots filled, because a row with no lineup makes the DraftKings upload fail. An entry with no spot, or on
 // a spot holding no lineup, is left out of every file and returned as data. entryStatus (entry-state.js) decides each row, the same call the screen draws from: one
 // held is left out, amber, with its reasons, and the rest still go. A row matching the entry's file row is its uploaded text.
-import { entryHoldings, lineupOf, spotNames } from "./maps.js?v=05241f6dd694";
-import { contextFor, entryStatus, outAlert } from "./entry-state.js?v=05241f6dd694";
-import { entryRow } from "./entries-csv.js?v=05241f6dd694";
+import { entryHoldings, lineupOf, spotNames } from "./maps.js?v=5f3ba2dfd3df";
+import { contextFor, entryStatus, outAlert } from "./entry-state.js?v=5f3ba2dfd3df";
+import { entryRow } from "./entries-csv.js?v=5f3ba2dfd3df";
 
 function buildFile(state, args, includeUnchanged) {
   const { slate, nowMs, spots = null, hold = [] } = args ?? {};

@@ -3,16 +3,16 @@
 // as of the publish); the self-check is the app's own checkBoard, run here on the board as this visitor sees it (his overrides and the baked lineup read included).
 // The foot also carries the lines the bake wrote about what it carried or could not make (site-src/site-doc.js footLines): they ride on the check's `exempt_lines`
 // (the foot shows them in the note style, and no head line changes), or on its problem sentence when the check could not run.
-import fs, { readRaw } from "./fs.js?v=05241f6dd694";
-import { dataDir } from "./log.js?v=05241f6dd694";
-import { footLines } from "../site-doc.js?v=05241f6dd694";
-import { layerLines } from "../layers.js?v=05241f6dd694";
-import { ownLines } from "../my-minutes.js?v=05241f6dd694";
-import { checkBoard } from "../../server/slate/board-check.js?v=05241f6dd694";
-import { aliasCheck } from "../../server/lib/aliases.js?v=05241f6dd694";
-import { readOverrides } from "../../server/slate/overrides.js?v=05241f6dd694";
-import { readNewsLineups } from "../../server/slate/news-lineups.js?v=05241f6dd694";
-import { consoleMarksOf } from "../../server/slate/board-check-marks.js?v=05241f6dd694";
+import fs, { readRaw } from "./fs.js?v=5f3ba2dfd3df";
+import { dataDir } from "./log.js?v=5f3ba2dfd3df";
+import { footLines } from "../site-doc.js?v=5f3ba2dfd3df";
+import { layerLines } from "../layers.js?v=5f3ba2dfd3df";
+import { ownLines } from "../my-minutes.js?v=5f3ba2dfd3df";
+import { checkBoard } from "../../server/slate/board-check.js?v=5f3ba2dfd3df";
+import { aliasCheck } from "../../server/lib/aliases.js?v=5f3ba2dfd3df";
+import { readOverrides } from "../../server/slate/overrides.js?v=5f3ba2dfd3df";
+import { readNewsLineups } from "../../server/slate/news-lineups.js?v=5f3ba2dfd3df";
+import { consoleMarksOf } from "../../server/slate/board-check-marks.js?v=5f3ba2dfd3df";
 
 /** The slate's baked site.json, or null when this page holds none. */
 export function siteDoc(slate) {
@@ -38,6 +38,18 @@ export const withBoxFreshness = (data, { nowMs = Date.now() } = {}) => {
 };
 export const readBoxFreshness = ({ nowMs = Date.now() } = {}) =>
   latestBox ?? unknown(nowMs, "the box scores were not checked when this site was published");
+
+const askedMarks = new Set(); // the slates whose last check had a team off 240, so it read the Console's inputs
+/** Whether a check of the slate since the last call asked what his marks add, which needs the Console's inputs in memory (static-api.js loads them then, never for a board with no team off 240). */
+export const tookMarks = (slate) => askedMarks.delete(slate);
+/** consoleMarksOf, noting that it was asked. */
+function marksAsked(slate, nowMs) {
+  const marksOf = consoleMarksOf(slate, nowMs);
+  return (team) => {
+    askedMarks.add(slate);
+    return marksOf(team);
+  };
+}
 
 /** The self-check of a built slate, as server/slate/board-check-route.js runBoardCheck: never throws, a failure to run is itself an answer. */
 export function runBoardCheck(slate, built, nowMs) {
@@ -77,7 +89,7 @@ export function runBoardCheck(slate, built, nowMs) {
       ...(doc?.check?.resend ? { resend: doc.check.resend } : {}),
       // team_240's Console total without his marks, worked here as the app works it: on the site buildInputs is the baked inputs with this visitor's typed minutes, In and role
       // marks laid on (shim/app-only.js), and the scenarios are his own, so a team he changed is judged on his changes, not on the publish's
-      marksOf: consoleMarksOf(slate, nowMs),
+      marksOf: marksAsked(slate, nowMs),
       aliases: aliasCheck(),
       ...(doc?.check?.names ? { names: doc.check.names } : {}),
       nowMs,

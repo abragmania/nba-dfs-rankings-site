@@ -1,8 +1,8 @@
 // "It went through": the last exported file becomes what DraftKings holds (Entries page). Pure: no DOM, no fs, no clock.
 // The app cannot see DraftKings, so an entry's uploaded lineup moves only when Adam says the file was taken, or a fresh DraftKings file
 // says it (reuploadEntries, which drops the waiting file). Until then its entries still differ from the baseline and go in the next file.
-import { readEntries } from "./entries-csv.js?v=05241f6dd694";
-import { sameLineup, settleAtUpload, unsureRowsOf } from "./maps.js?v=05241f6dd694";
+import { readEntries } from "./entries-csv.js?v=5f3ba2dfd3df";
+import { sameLineup, settleAtUpload, unsureRowsOf } from "./maps.js?v=5f3ba2dfd3df";
 
 /**
  * Keeps the file just made as the one waiting for "It went through": noteExport(state, made, nowMs), made being exportChanged's or

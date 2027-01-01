@@ -4,16 +4,16 @@
 // (spots.json, by name), placeRows all of them, lineups the saved lineups (store.js readLineups), hold the names whose place was taken back.
 // placeWrites [{ name, lineupId }] is what the route writes to spots.json before the state. Naming entries never touches a lineup, and
 // putting a lineup in a name never touches which entries it has.
-import { gppNumber, planInOrder } from "../../assign-order.js?v=05241f6dd694";
-import { cleanSpotName } from "../../spot-name.js?v=05241f6dd694";
-import { assignLineup } from "./actions.js?v=05241f6dd694";
-import { manFor, spotModeOf } from "./board-excludes.js?v=05241f6dd694";
-import { confirmUpload, noteExport, waitingRows } from "./confirm-upload.js?v=05241f6dd694";
-import { heldNames } from "./draft.js?v=05241f6dd694";
-import { contextFor, frozenWhy, nameOf, outAlert, spotPins } from "./entry-state.js?v=05241f6dd694";
-import { exportAll, exportChanged, uploadFileName } from "./export.js?v=05241f6dd694";
-import { canGoIn, nameLineups, splitNames, swapLineups } from "./labels.js?v=05241f6dd694";
-import { landLateLocks, settleLateLocks } from "./late-locks.js?v=05241f6dd694";
+import { gppNumber, planInOrder } from "../../assign-order.js?v=5f3ba2dfd3df";
+import { cleanSpotName } from "../../spot-name.js?v=5f3ba2dfd3df";
+import { assignLineup } from "./actions.js?v=5f3ba2dfd3df";
+import { manFor, spotModeOf } from "./board-excludes.js?v=5f3ba2dfd3df";
+import { confirmUpload, noteExport, waitingRows } from "./confirm-upload.js?v=5f3ba2dfd3df";
+import { heldNames } from "./draft.js?v=5f3ba2dfd3df";
+import { contextFor, frozenWhy, nameOf, outAlert, spotPins } from "./entry-state.js?v=5f3ba2dfd3df";
+import { exportAll, exportChanged, uploadFileName } from "./export.js?v=5f3ba2dfd3df";
+import { canGoIn, nameLineups, splitNames, swapLineups } from "./labels.js?v=5f3ba2dfd3df";
+import { landLateLocks, settleLateLocks } from "./late-locks.js?v=5f3ba2dfd3df";
 import {
   dropRows,
   lineupOf,
@@ -23,10 +23,10 @@ import {
   spotEntries,
   spotNames,
   unsureRowsOf,
-} from "./maps.js?v=05241f6dd694";
-import { totalsOf } from "./reopt.js?v=05241f6dd694";
-import { manView, mapFp } from "./screen-model.js?v=05241f6dd694";
-import { applyOp, uploadText } from "./screen-ops.js?v=05241f6dd694";
+} from "./maps.js?v=5f3ba2dfd3df";
+import { totalsOf } from "./reopt.js?v=5f3ba2dfd3df";
+import { manView, mapFp } from "./screen-model.js?v=5f3ba2dfd3df";
+import { applyOp, uploadText } from "./screen-ops.js?v=5f3ba2dfd3df";
 
 const no = (saved, error) => ({ saved, error });
 const unique = (list) => [...new Set(list)];

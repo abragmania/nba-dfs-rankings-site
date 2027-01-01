@@ -5,20 +5,20 @@
 // here they answer from the card files baked at publish. A role mark, an In and typed minutes, which the app sends to its minutes engine, are
 // answered and kept here too (my-minutes.js). Each change of the visitor's is logged for the Log tab by the app's own change log, in this browser (siteDoor).
 // Nothing leaves the browser except the reads of baked/.
-import "./shim/globals.js?v=05241f6dd694";
-import { makeServer } from "../server/server.js?v=05241f6dd694";
-import { nameKey } from "../server/lib/names.js?v=05241f6dd694";
-import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=05241f6dd694";
-import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=05241f6dd694";
-import { applyOursDoc, baselineFiles } from "./site-doc.js?v=05241f6dd694";
-import { siteDoc } from "./shim/site-data.js?v=05241f6dd694";
-import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=05241f6dd694";
-import { armAndSend } from "../server/slate/whatif-arm.js?v=05241f6dd694";
-import { readWhatifs } from "../server/slate/whatifs.js?v=05241f6dd694";
-import { watchWrite } from "../server/slate/change-log-hook.js?v=05241f6dd694";
-import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=05241f6dd694";
-import { siteMenu } from "../server/slate/current-slate.js?v=05241f6dd694";
-import { newMinutesOf, layNewMinutes, bakedNewMin, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=05241f6dd694";
+import "./shim/globals.js?v=5f3ba2dfd3df";
+import { makeServer } from "../server/server.js?v=5f3ba2dfd3df";
+import { nameKey } from "../server/lib/names.js?v=5f3ba2dfd3df";
+import fs, { seed, dropKept, dropKeptWhere, peek, setLayer } from "./shim/fs.js?v=5f3ba2dfd3df";
+import { setBaseline, setRoster, layeredPath, encode, decode, migrate } from "./layers.js?v=5f3ba2dfd3df";
+import { applyOursDoc, baselineFiles } from "./site-doc.js?v=5f3ba2dfd3df";
+import { siteDoc, tookMarks } from "./shim/site-data.js?v=5f3ba2dfd3df";
+import { answerMinutes, layEdits, workedAgain, worksAgain } from "./my-minutes.js?v=5f3ba2dfd3df";
+import { armAndSend } from "../server/slate/whatif-arm.js?v=5f3ba2dfd3df";
+import { readWhatifs } from "../server/slate/whatifs.js?v=5f3ba2dfd3df";
+import { watchWrite } from "../server/slate/change-log-hook.js?v=5f3ba2dfd3df";
+import { LOG_FILE, STATE_FILE, recordBoard, snapshotIfNew } from "../server/slate/change-log.js?v=5f3ba2dfd3df";
+import { siteMenu } from "../server/slate/current-slate.js?v=5f3ba2dfd3df";
+import { newMinutesOf, layNewMinutes, bakedNewMin, menSignature, stateOfPack } from "../server/minutes2/new-min-of.js?v=5f3ba2dfd3df";
 
 const DATA = "/data/slates";
 const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
@@ -461,6 +461,23 @@ const siteDoor = {
     recordBoard(slate, w, { ourPlayers: ourRead, nowMs: PARITY_NOW ?? Date.now(), root: MINE, before }),
 };
 
+const inputsRel = (slate) => `slates/${slate}/console-inputs.json`;
+const consoleInputsOf = (slate) => seedBaked(inputsRel(slate), `${DATA}/${slate}/console-inputs.json`);
+/**
+ * Whether the answer just given must be worked again: its self-check judged a team off 240, and the Console's inputs it is judged on were not yet read from the publish in hand (loadFor leaves them
+ * out of a board read, as they are large and only such a team needs them). They are read here. A read that fails leaves the answer as it is, the check's own line saying why.
+ */
+async function inputsForCheck(pathname) {
+  const slate = /^\/api\/(?:slate|board-check)\/([a-z0-9-]+)$/.exec(pathname)?.[1];
+  if (!slate || !tookMarks(slate) || once.has(inputsRel(slate))) return false;
+  try {
+    return (await consoleInputsOf(slate)) !== null;
+  } catch (e) {
+    console.warn(`The board's self-check could not read the Console's inputs (${e.message}).`);
+    return false;
+  }
+}
+
 /** A request that carries men sitting (the Cash ranks' Out, the Constellation tab's If he sits): their teams are worked again from the console's inputs (server/slate/whatif-temp.js). */
 const sitsMen = (body) => typeof body === "string" && body.includes('"whatif"');
 /** The published files a request needs, in memory before the app's handler reads them. */
@@ -493,7 +510,7 @@ async function loadFor(pathname, requestBody = null) {
     seedBaked("league/aliases.json", "/data/players/aliases.json"),
   ]; // the player alias book (server/lib/aliases.js), so the joins here match as the app's do
   if (m[2] === undefined || m[0].startsWith("/api/board-check/")) jobs.push(freshLineups(slate)); // the board and its self-check read the lineup read (board-check.js), so it is in memory before the first board read, not only after the bar's own ask
-  const inputs = () => seedBaked(`slates/${slate}/console-inputs.json`, `${DATA}/${slate}/console-inputs.json`);
+  const inputs = () => consoleInputsOf(slate);
   // a saved what-if and a resend are judged on them too (server/slate/whatif-arm.js, resend.js)
   if (/^\/(console|whatifs|resend)/.test(m[2] ?? "") || sitsMen(requestBody)) {
     usageSlate = slate;
@@ -832,14 +849,17 @@ export async function apiFetch(path, init = {}) {
     );
   }
   const headers = { host: "127.0.0.1", ...Object.fromEntries(new Headers(init.headers ?? {}).entries()) };
-  return appAnswer(
-    method,
-    url.pathname,
-    `${url.pathname}${url.search}`,
-    headers,
-    typeof init.body === "string" ? init.body : null,
-    init.signal,
-  );
+  const ask = () =>
+    appAnswer(
+      method,
+      url.pathname,
+      `${url.pathname}${url.search}`,
+      headers,
+      typeof init.body === "string" ? init.body : null,
+      init.signal,
+    );
+  const first = await ask();
+  return method === "GET" && (await inputsForCheck(url.pathname)) ? ask() : first;
 }
 
 /** Sends the page's /api calls here; every other fetch goes out as usual. */

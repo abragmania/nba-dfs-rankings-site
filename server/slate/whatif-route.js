@@ -7,12 +7,12 @@
 // the file's his_at with his click, and then at once runs the what-if step and the held teams' send on the newest slate (whatif-arm.js armAndSend; the money review's finding 3), answering with
 // what happened on the board. The usage table is awaited before the files are read, so nothing awaits between the read and the write. On the public site the same routes run in the visitor's browser,
 // the usage table's state being the one baked with the slate (site-src/static-api.js); a server with no usage table sends nothing, said.
-import { refuseCrossSiteRead } from "../lib/origin.js?v=05241f6dd694";
-import { error } from "../../site/shim/log.js?v=05241f6dd694";
-import { SLATE_NAME } from "./store.js?v=05241f6dd694";
-import { isPlain } from "../../figures.js?v=05241f6dd694";
-import { readWhatifs, writeWhatifs, readStatus, checkSave, putWhatif, armWhatif, dropWhatif } from "./whatifs.js?v=05241f6dd694";
-import { armAndSend } from "./whatif-arm.js?v=05241f6dd694";
+import { refuseCrossSiteRead } from "../lib/origin.js?v=5f3ba2dfd3df";
+import { error } from "../../site/shim/log.js?v=5f3ba2dfd3df";
+import { SLATE_NAME } from "./store.js?v=5f3ba2dfd3df";
+import { isPlain } from "../../figures.js?v=5f3ba2dfd3df";
+import { readWhatifs, writeWhatifs, readStatus, checkSave, putWhatif, armWhatif, dropWhatif } from "./whatifs.js?v=5f3ba2dfd3df";
+import { armAndSend } from "./whatif-arm.js?v=5f3ba2dfd3df";
 
 const fileFailed = (res, ctx, slate, e) => {
   if (!/^(WHATIFS_|SCENARIOS_|OVERRIDES_)/.test(e?.code ?? "")) return false;

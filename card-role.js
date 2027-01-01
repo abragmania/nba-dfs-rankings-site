@@ -2,18 +2,18 @@
 // same console work as the console's own controls (console-card.js); the Min box writes his minutes for tonight's board exactly as the Player list's stepper does (boardMinutes, Adam 12:56 PM 12-23),
 // so the board, the Cash ranks and GM Mode show it at once. Each other change goes to the board by itself, as the console's own changes do;
 // a change the send would hold back is taken back and said. Typed numbers are his: never scaled, never refused (0 to the pin limits). roleBoxHtml is DOM-free; cardRoles wires it.
-import { esc, figSourceWord } from "./board-util.js?v=05241f6dd694";
-import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=05241f6dd694";
-import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=05241f6dd694";
-import { PIN_MAX } from "./override-limits.js?v=05241f6dd694";
-import { isNum, valuePer1k } from "./figures.js?v=05241f6dd694";
-import { basisText, medianFlag } from "./console-render.js?v=05241f6dd694";
-import { typedText } from "./console-model.js?v=05241f6dd694";
-import { adjShown } from "./console-engine.js?v=05241f6dd694";
-import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=05241f6dd694";
-import { pickLineHtml } from "./console-picks.js?v=05241f6dd694";
-import { boardFigures } from "./card-figures.js?v=05241f6dd694";
-import { FIG_COLS } from "./player-table.js?v=05241f6dd694";
+import { esc, figSourceWord } from "./board-util.js?v=5f3ba2dfd3df";
+import { stepHtml, stepMinutes, wholeText, rateStepHtml, stepRate } from "./min-step.js?v=5f3ba2dfd3df";
+import { ROLES, ROLE_LABEL, ROLE_SHORT } from "./console-roles.js?v=5f3ba2dfd3df";
+import { PIN_MAX } from "./override-limits.js?v=5f3ba2dfd3df";
+import { isNum, valuePer1k } from "./figures.js?v=5f3ba2dfd3df";
+import { basisText, medianFlag } from "./console-render.js?v=5f3ba2dfd3df";
+import { typedText } from "./console-model.js?v=5f3ba2dfd3df";
+import { adjShown } from "./console-engine.js?v=5f3ba2dfd3df";
+import { clearQueued, isPending, STUCK_MS } from "./instant-pins.js?v=5f3ba2dfd3df";
+import { pickLineHtml } from "./console-picks.js?v=5f3ba2dfd3df";
+import { boardFigures } from "./card-figures.js?v=5f3ba2dfd3df";
+import { FIG_COLS } from "./player-table.js?v=5f3ba2dfd3df";
 
 /**
  * His minutes for tonight's board, the one write the Player list's Min stepper makes (board-players.js stepRowMinutes: boardMarks.setPin, its undo chip: boardMarks.drop), for the card's Min box and the
