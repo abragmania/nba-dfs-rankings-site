@@ -2,13 +2,13 @@
 // and a Stop button sits beside the button, disabled once clicked. The count comes from polling the server; Stop asks the server to end the build, and the build's own request
 // then answers with the finished lineups. Nothing here redraws the panel: a poll only changes the button's and message's text, so a click or
 // a typed field is never disturbed. A quick build ends before the first poll and shows nothing new.
-import { esc } from "./board-util.js?v=5f3ba2dfd3df";
+import { esc } from "./board-util.js?v=e7dc6eeb05b0";
 
 export const FIRST_POLL_MS = 1000;
 export const POLL_MS = 500;
 
 const stopButton = (stopping) =>
-  `<button class="ol stop" data-op="stop" title="Keep the lineups built so far and stop this build"${stopping ? " disabled" : ""}>Stop</button>`;
+  `<button class="ol stop" data-op="stop" title="Keep the lineups built so far and stop this build"${stopping ? " disabled" : ""}>${stopping ? "Stopping..." : "Stop"}</button>`;
 const route = (name, what) => `/api/slate/${encodeURIComponent(name)}/optimize/${what}`;
 /** A request for lineups with a what-if on (the Constellation tab's finishes; server/slate/whatif-temp.js re-works it and the answer says so): the body as it is when no man sits. The optimizer panel's
  *  own builds never carry one (Adam 1:59 PM 12-16). Pure. */
@@ -170,9 +170,19 @@ export function buildMessage(b) {
   };
 }
 const STOP_ERROR = "Could not reach the server to stop. The build is still running.";
+/** The Optimizer column's own progress: the count alone ("337 of 500") over a thin bar filled to `pct`, one short line under the row (Adam 1:04 PM 01-01); the refused-stop line whole. The Lineups tab keeps buildMessage's sentence. */
+export function buildShort(b) {
+  if (b?.stopError) return { text: STOP_ERROR, err: true, pct: null };
+  const known = b?.of != null && b.of > 0;
+  return {
+    text: known ? `${b.done} of ${b.of}` : "Starting",
+    err: false,
+    pct: known ? Math.max(0, Math.min(100, Math.round((100 * b.done) / b.of))) : 0,
+  };
+}
 const msgHtml = (b) => {
-  const m = buildMessage(b);
-  return `<span class="gomsg${m.err ? " err" : ""}">${esc(m.text)}</span>`;
+  const m = buildShort(b);
+  return `<span class="gomsg${m.err ? " err" : ""}"${m.pct == null ? "" : ` style="--p:${m.pct}%"`}>${esc(m.text)}</span>`;
 };
 
 /** The Build button, plus Stop and the message once a poll has seen the build running. */
@@ -190,13 +200,15 @@ function paint(X, b) {
   const row = X.el.querySelector(".gorun"),
     stop = X.el.querySelector('[data-op="stop"]'),
     msg = X.el.querySelector(".gomsg");
-  if (stop)
+  if (stop) {
     stop.disabled = b.stopping; // Stop stays in place while stopping, so nothing moves under the cursor
-  else if (b.shown) row?.insertAdjacentHTML("beforeend", stopButton(b.stopping) + msgHtml(b));
+    stop.textContent = b.stopping ? "Stopping..." : "Stop"; // Stop stands where Build stood, so it carries the word itself
+  } else if (b.shown) row?.insertAdjacentHTML("beforeend", stopButton(b.stopping) + msgHtml(b));
   if (stop && msg && b.shown) {
-    const m = buildMessage(b);
+    const m = buildShort(b);
     msg.textContent = m.text;
     msg.className = `gomsg${m.err ? " err" : ""}`;
+    if (m.pct != null) msg.style?.setProperty?.("--p", `${m.pct}%`);
   }
   // The Lineups tab's own build line (lineups-tab.js) is painted the same way: the count, and Stop once the build is seen running.
   const tab = X.lel?.querySelector?.(".lt-build");
