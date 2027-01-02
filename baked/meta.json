@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2027-01-02T02:16:27.295Z",
-  "sourceCommit": "5c955141283fb138b604ed74500dee81266316b2",
+  "publishedAt": "2027-01-02T11:16:07.978Z",
+  "sourceCommit": "76c6432c6d0b2ec343bc89e017f26ce1da823da7",
   "latest": {
     "slate": "2027-01-01-main",
     "players": 174,
@@ -13,27 +13,27 @@
       "pulled_at": "2027-01-01T20:20:26-05:00",
       "pull_facts": {
         "last_check": {
-          "checked_at": "2027-01-02T01:51:03.102Z",
+          "checked_at": "2027-01-02T02:20:33.005Z",
           "result": "unchanged",
           "slate": "2027-01-01-late",
           "board_updated": "Fri, Jan 1, 7:15 PM CT"
         },
         "public_reads": {
           "espn_lines": {
-            "ok_ms": 1798854656000,
+            "ok_ms": 1798856427000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           },
           "espn_injuries": {
-            "ok_ms": 1798854656000,
+            "ok_ms": 1798856427000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           }
         },
         "slate": "2027-01-01-late",
-        "bbm_checked_at": "2027-01-02T02:15:24.000Z",
+        "bbm_checked_at": "2027-01-02T02:27:24.000Z",
         "nba_edition": {
           "label": "9:15 PM",
           "published_at": "2027-01-02T02:15:04.000Z",
@@ -54,14 +54,14 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 0,
-    "usage": 0,
-    "kept": 346,
+    "log": 173,
+    "usage": 173,
+    "kept": 0,
     "none": 2
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2027-01-02T01:51:03.102Z",
+      "checked_at": "2027-01-02T02:20:33.005Z",
       "result": "unchanged",
       "slate": "2027-01-01-late",
       "board_updated": "Fri, Jan 1, 7:15 PM CT"
@@ -81,7 +81,7 @@
       }
     },
     "slate": "2027-01-01-main",
-    "bbm_checked_at": "2027-01-02T02:15:24.000Z",
+    "bbm_checked_at": "2027-01-02T02:27:24.000Z",
     "nba_edition": {
       "label": "7:00 PM",
       "published_at": "2027-01-02T00:00:04.000Z",
@@ -93,8 +93,8 @@
     }
   },
   "season_tables": {
-    "league-dk-2027": "2027-01-02T01:21:29.418Z",
-    "league-2027": "2027-01-02T01:21:29.418Z",
+    "league-dk-2027": "2027-01-02T06:26:11.890Z",
+    "league-2027": "2027-01-02T06:26:11.890Z",
     "league-dk-2026": "2026-11-14T20:39:43.204Z",
     "league-2026": "2026-11-14T20:39:43.204Z"
   },
