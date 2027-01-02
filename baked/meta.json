@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2027-01-02T01:42:18.113Z",
-  "sourceCommit": "ec59457c94666bd6389cfd7ed656f8db39a9c834",
+  "publishedAt": "2027-01-02T02:08:25.984Z",
+  "sourceCommit": "34669e22fbc023053d6fc4cbc7016e50a90d89aa",
   "latest": {
     "slate": "2027-01-01-main",
     "players": 174,
@@ -13,31 +13,31 @@
       "pulled_at": "2027-01-01T20:20:26-05:00",
       "pull_facts": {
         "last_check": {
-          "checked_at": "2027-01-02T01:20:33.606Z",
-          "result": "pulled",
+          "checked_at": "2027-01-02T01:51:03.102Z",
+          "result": "unchanged",
           "slate": "2027-01-01-late",
           "board_updated": "Fri, Jan 1, 7:15 PM CT"
         },
         "public_reads": {
           "espn_lines": {
-            "ok_ms": 1798852826000,
+            "ok_ms": 1798854656000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           },
           "espn_injuries": {
-            "ok_ms": 1798852826000,
+            "ok_ms": 1798854656000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           }
         },
         "slate": "2027-01-01-late",
-        "bbm_checked_at": "2027-01-02T01:39:24.000Z",
+        "bbm_checked_at": "2027-01-02T01:57:24.000Z",
         "nba_edition": {
-          "label": "8:15 PM",
-          "published_at": "2027-01-02T01:15:04.000Z",
-          "seen_at": "2027-01-02T01:15:34.000Z"
+          "label": "8:45 PM",
+          "published_at": "2027-01-02T01:45:04.000Z",
+          "seen_at": "2027-01-02T01:50:56.000Z"
         },
         "last_read": {
           "read_at": "2027-01-02T00:10:28.831Z",
@@ -54,15 +54,15 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 102,
-    "usage": 172,
-    "kept": 72,
+    "log": 136,
+    "usage": 121,
+    "kept": 89,
     "none": 2
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2027-01-02T01:20:33.606Z",
-      "result": "pulled",
+      "checked_at": "2027-01-02T01:51:03.102Z",
+      "result": "unchanged",
       "slate": "2027-01-01-late",
       "board_updated": "Fri, Jan 1, 7:15 PM CT"
     },
@@ -81,7 +81,7 @@
       }
     },
     "slate": "2027-01-01-main",
-    "bbm_checked_at": "2027-01-02T01:39:24.000Z",
+    "bbm_checked_at": "2027-01-02T01:57:24.000Z",
     "nba_edition": {
       "label": "7:00 PM",
       "published_at": "2027-01-02T00:00:04.000Z",
