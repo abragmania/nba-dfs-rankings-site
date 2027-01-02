@@ -1,7 +1,7 @@
 // What the Entries page tells him, beside what it is about: the answer to his last press there (ui.notes, by place) and what the server's
 // answer says still stands. Places: "top" (under the header strip), "names" (panel 1) and "lineups" (panel 2). Each can be closed.
-import { esc } from "./lsw-common.js?v=3fe2aa63f6dc";
-import { plural } from "./entries-plan.js?v=3fe2aa63f6dc";
+import { esc } from "./lsw-common.js?v=d8db73e6cdb0";
+import { plural } from "./entries-plan.js?v=d8db73e6cdb0";
 
 const SHOWN = 4; // sentences shown before the rest fold
 
