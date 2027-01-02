@@ -1,6 +1,6 @@
 {
-  "publishedAt": "2027-01-02T00:44:50.584Z",
-  "sourceCommit": "341bab2cc7f2fac8e51223dee2c19eee9bc0feec",
+  "publishedAt": "2027-01-02T01:05:32.404Z",
+  "sourceCommit": "e971c5966acd5df3906165fec049b24ec6e22650",
   "latest": {
     "slate": "2027-01-01-main",
     "players": 174,
@@ -10,34 +10,34 @@
     {
       "slate": "2027-01-01-late",
       "players": 70,
-      "pulled_at": "2027-01-01T19:35:54-05:00",
+      "pulled_at": "2027-01-01T19:50:24-05:00",
       "pull_facts": {
         "last_check": {
-          "checked_at": "2027-01-02T00:36:00.298Z",
+          "checked_at": "2027-01-02T00:50:30.688Z",
           "result": "pulled",
           "slate": "2027-01-01-late",
-          "board_updated": "Fri, Jan 1, 6:33 PM CT"
+          "board_updated": "Fri, Jan 1, 6:48 PM CT"
         },
         "public_reads": {
           "espn_lines": {
-            "ok_ms": 1798850154000,
+            "ok_ms": 1798851024000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           },
           "espn_injuries": {
-            "ok_ms": 1798850154000,
+            "ok_ms": 1798851024000,
             "failed_ms": null,
             "fails": 0,
             "why": null
           }
         },
         "slate": "2027-01-01-late",
-        "bbm_checked_at": "2027-01-02T00:42:21.000Z",
+        "bbm_checked_at": "2027-01-02T00:57:22.000Z",
         "nba_edition": {
-          "label": "7:30 PM",
-          "published_at": "2027-01-02T00:30:04.000Z",
-          "seen_at": "2027-01-02T00:35:54.000Z"
+          "label": "7:45 PM",
+          "published_at": "2027-01-02T00:45:04.000Z",
+          "seen_at": "2027-01-02T00:45:31.000Z"
         },
         "last_read": {
           "read_at": "2027-01-02T00:10:28.831Z",
@@ -54,17 +54,17 @@
   "console_missing": [],
   "files_missing": [],
   "cards": {
-    "log": 0,
+    "log": 68,
     "usage": 0,
-    "kept": 346,
+    "kept": 278,
     "none": 2
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2027-01-02T00:36:00.298Z",
+      "checked_at": "2027-01-02T00:50:30.688Z",
       "result": "pulled",
       "slate": "2027-01-01-late",
-      "board_updated": "Fri, Jan 1, 6:33 PM CT"
+      "board_updated": "Fri, Jan 1, 6:48 PM CT"
     },
     "public_reads": {
       "espn_lines": {
@@ -81,7 +81,7 @@
       }
     },
     "slate": "2027-01-01-main",
-    "bbm_checked_at": "2027-01-02T00:42:21.000Z",
+    "bbm_checked_at": "2027-01-02T00:57:22.000Z",
     "nba_edition": {
       "label": "7:00 PM",
       "published_at": "2027-01-02T00:00:04.000Z",
