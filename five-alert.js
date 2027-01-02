@@ -1,8 +1,8 @@
 // The card under the top row, on every tab, when a team's five is CONFIRMED and is not the one the app had (Adam 2:55 PM 12-30, after Philadelphia started
 // Barlow over Caldwell-Pope on 12-29). It stays until he presses Got it. Made from the change log's rows, which news-col.js reads. The app and the public site alike.
-import { esc, logo } from "./board-util.js?v=d8db73e6cdb0";
-import { starterChipHtml } from "./board-marks.js?v=d8db73e6cdb0";
-import { faceHtml } from "./cash-cards.js?v=d8db73e6cdb0";
+import { esc, logo } from "./board-util.js?v=3fe2aa63f6dc";
+import { starterChipHtml } from "./board-marks.js?v=3fe2aa63f6dc";
+import { faceHtml } from "./cash-cards.js?v=3fe2aa63f6dc";
 
 const HIS = new Set(["you", "console", "engine"]); // his own moves and the engine's re-plans confirm nothing
 const SLACK_MS = 2 * 60000; // a page's own time and the log's stamp of the same read can stand a little apart

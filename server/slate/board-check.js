@@ -14,11 +14,11 @@
 //  8. starter_under_bench: a starter nothing holds is not under a bench man of his own team at his spot, nor left short of his room while one took open minutes there (checkStarters).
 //  The role checks of 12-02 (bench_above_starter, start_cap, role_floor) went with the tier engine and rule R15 (retired 12-04, the minutes rebuild: the predictor plus RULES.md R20-R24 set no role
 //  floor or bench order), so nothing of the plan is judged against them.
-import { isNum, round2 } from "../../figures.js?v=d8db73e6cdb0";
-import { effectiveProjection, PROJ_TOL, MIN_TOL } from "./overrides.js?v=d8db73e6cdb0";
-import { marksOrNone } from "./mode-marks.js?v=d8db73e6cdb0";
-import { blendMove, offFit } from "../../minutes-blend.js?v=d8db73e6cdb0";
-import { checkHiddenByLowerSource } from "./board-check-sources.js?v=d8db73e6cdb0";
+import { isNum, round2 } from "../../figures.js?v=3fe2aa63f6dc";
+import { effectiveProjection, PROJ_TOL, MIN_TOL } from "./overrides.js?v=3fe2aa63f6dc";
+import { marksOrNone } from "./mode-marks.js?v=3fe2aa63f6dc";
+import { blendMove, offFit } from "../../minutes-blend.js?v=3fe2aa63f6dc";
+import { checkHiddenByLowerSource } from "./board-check-sources.js?v=3fe2aa63f6dc";
 
 export { PROJ_TOL, MIN_TOL }; // one copy, in overrides.js (the board's own stale test uses them too)
 export const TEAM_MINUTES = 240; // regulation; overtime is never counted (the engine's box minutes are overtime-scaled to 240)

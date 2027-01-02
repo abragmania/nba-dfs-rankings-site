@@ -1,12 +1,12 @@
 // After a Confirm or a swap on the Entries page, the Lineups page follows (entries-route.js calls this once the entries' own change is saved):
 // each changed name's lineup is among his saved lineups and holds that name's place, and the lineup it replaces stays saved with no place.
-import { spotModeOf } from "../lateswap/board-excludes.js?v=d8db73e6cdb0";
-import { contextFor, nameOf, spotPins } from "../lateswap/entry-state.js?v=d8db73e6cdb0";
-import { lineupOf, sameLineup, spotEntries } from "../lateswap/maps.js?v=d8db73e6cdb0";
-import { MAX_SPOTS, hasRoomFor } from "../../spot-name.js?v=d8db73e6cdb0";
-import { setKey } from "../../slots.js?v=d8db73e6cdb0";
-import { writeSpots } from "./spots.js?v=d8db73e6cdb0";
-import { MAX_BATCH, MAX_SAVED, addLineups, readLineups } from "./store.js?v=d8db73e6cdb0";
+import { spotModeOf } from "../lateswap/board-excludes.js?v=3fe2aa63f6dc";
+import { contextFor, nameOf, spotPins } from "../lateswap/entry-state.js?v=3fe2aa63f6dc";
+import { lineupOf, sameLineup, spotEntries } from "../lateswap/maps.js?v=3fe2aa63f6dc";
+import { MAX_SPOTS, hasRoomFor } from "../../spot-name.js?v=3fe2aa63f6dc";
+import { setKey } from "../../slots.js?v=3fe2aa63f6dc";
+import { writeSpots } from "./spots.js?v=3fe2aa63f6dc";
+import { MAX_BATCH, MAX_SAVED, addLineups, readLineups } from "./store.js?v=3fe2aa63f6dc";
 
 /** The saved lineup to use as it is: these men in these slots, of the name's mode first; or null. */
 const savedAs = (lineups, mode, lineup) => {
