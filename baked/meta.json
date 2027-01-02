@@ -1,10 +1,10 @@
 {
-  "publishedAt": "2027-01-02T00:12:46.603Z",
-  "sourceCommit": "9574baaae290eb55ed6b359d342a30c60fa61bf7",
+  "publishedAt": "2027-01-02T00:24:46.593Z",
+  "sourceCommit": "be90450dcbf09f55240892253aa73f71057580c0",
   "latest": {
     "slate": "2027-01-01-main",
     "players": 174,
-    "pulled_at": "2027-01-01T19:10:28-05:00"
+    "pulled_at": "2027-01-01T19:20:32-05:00"
   },
   "slates": [
     "2027-01-01-main"
@@ -20,27 +20,27 @@
   },
   "pull_facts": {
     "last_check": {
-      "checked_at": "2027-01-01T23:59:01.282Z",
+      "checked_at": "2027-01-02T00:20:39.496Z",
       "result": "pulled",
       "slate": "2027-01-01-main",
-      "board_updated": "Fri, Jan 1, 5:58 PM CT"
+      "board_updated": "Fri, Jan 1, 6:20 PM CT"
     },
     "public_reads": {
       "espn_lines": {
-        "ok_ms": 1798848628000,
+        "ok_ms": 1798849232000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       },
       "espn_injuries": {
-        "ok_ms": 1798848628000,
+        "ok_ms": 1798849232000,
         "failed_ms": null,
         "fails": 0,
         "why": null
       }
     },
     "slate": "2027-01-01-main",
-    "bbm_checked_at": "2027-01-02T00:10:34.000Z",
+    "bbm_checked_at": "2027-01-02T00:20:32.000Z",
     "nba_edition": {
       "label": "7:00 PM",
       "published_at": "2027-01-02T00:00:04.000Z",
